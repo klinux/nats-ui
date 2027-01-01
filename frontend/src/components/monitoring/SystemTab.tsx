@@ -1,12 +1,10 @@
-import { Activity, Database } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Badge } from '../ui/badge';
-import { MetricCard } from './MetricCards';
+import { ChartSection } from './ChartSection';
+import { Section } from '../page/Section';
+import { StatStrip } from '../page/StatStrip';
 import type { ChartColors } from './useChartColors';
 import type { NatsServerInfo, JetStreamInfo, TimeSeriesDataPoint } from '../../types/monitoring';
 import { formatBytes } from '../../lib/format';
+import { STATE_TEXT } from '../../lib/state';
 
 interface SystemTabProps {
   serverInfo: NatsServerInfo | null;
@@ -17,132 +15,44 @@ interface SystemTabProps {
 }
 
 export function SystemTab({ serverInfo, jetStreamInfo, timeSeriesData, colors, isConnected }: SystemTabProps) {
-  const hasData = timeSeriesData.length >= 2;
+  const jetStreamOn = serverInfo?.jetstream !== undefined;
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-3">
-        <MetricCard
-          title="Data Out"
-          value={serverInfo ? formatBytes(serverInfo.out_bytes || 0) : '0 B'}
-          description="Total data sent"
-          icon={<Activity className="h-4 w-4 text-muted-foreground" />}
+    <div className="space-y-8">
+      <Section title="System status">
+        <StatStrip
+          stats={[
+            { label: 'Server', value: isConnected ? 'Healthy' : 'Disconnected', tone: isConnected ? STATE_TEXT.ok : STATE_TEXT.crit },
+            { label: 'JetStream', value: jetStreamOn ? 'Enabled' : 'Disabled', tone: jetStreamOn ? STATE_TEXT.ok : undefined },
+            { label: 'Version', value: serverInfo?.version || '—' },
+            { label: 'Go', value: serverInfo?.go || '—' },
+            { label: 'Data out', value: serverInfo ? formatBytes(serverInfo.out_bytes || 0) : '—' },
+            { label: 'JetStream memory', value: jetStreamInfo ? formatBytes(jetStreamInfo.memory || 0) : '—' },
+            { label: 'JetStream storage', value: jetStreamInfo ? formatBytes(jetStreamInfo.storage || 0) : '—' },
+          ]}
         />
-        <MetricCard
-          title="JetStream Memory"
-          value={jetStreamInfo ? formatBytes(jetStreamInfo.memory || 0) : '0 B'}
-          description="JetStream memory usage"
-          icon={<Database className="h-4 w-4 text-muted-foreground" />}
+      </Section>
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <ChartSection
+          title="CPU usage"
+          description="NATS server CPU over time"
+          data={timeSeriesData}
+          colors={colors}
+          yUnit="%"
+          tooltipFormatter={(value) => [`${value ?? 0}%`, 'CPU']}
+          lines={[{ key: 'cpu', color: colors.cpu, name: 'CPU %' }]}
         />
-        <MetricCard
-          title="JetStream Storage"
-          value={jetStreamInfo ? formatBytes(jetStreamInfo.storage || 0) : '0 B'}
-          description="JetStream storage usage"
-          icon={<Database className="h-4 w-4 text-muted-foreground" />}
+        <ChartSection
+          title="Memory usage"
+          description="NATS server memory over time"
+          data={timeSeriesData}
+          colors={colors}
+          yTickFormatter={(v) => formatBytes(v)}
+          tooltipFormatter={(value) => [formatBytes(Number(value ?? 0)), 'Memory']}
+          lines={[{ key: 'memory', color: colors.memory, name: 'Memory' }]}
         />
       </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-0">
-            <CardTitle className="text-sm">CPU Usage</CardTitle>
-            <CardDescription className="text-xs">
-              NATS server CPU usage over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {hasData ? (
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={timeSeriesData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
-                  <XAxis dataKey="time" tick={{ fill: colors.text, fontSize: 12 }} />
-                  <YAxis unit="%" tick={{ fill: colors.text, fontSize: 12 }} />
-                  <Tooltip formatter={(value) => [`${value ?? 0}%`, 'CPU']} contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
-                  <Line
-                    type="monotone"
-                    dataKey="cpu"
-                    stroke={colors.cpu}
-                    strokeWidth={2}
-                    name="CPU %"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-[220px] text-sm text-muted-foreground">
-                Collecting data...
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-0">
-            <CardTitle className="text-sm">Memory Usage</CardTitle>
-            <CardDescription className="text-xs">
-              NATS server memory usage over time
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {hasData ? (
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={timeSeriesData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
-                  <XAxis dataKey="time" tick={{ fill: colors.text, fontSize: 12 }} />
-                  <YAxis tickFormatter={(v: number) => formatBytes(v)} tick={{ fill: colors.text, fontSize: 12 }} />
-                  <Tooltip formatter={(value) => [formatBytes(Number(value ?? 0)), 'Memory']} contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
-                  <Line
-                    type="monotone"
-                    dataKey="memory"
-                    stroke={colors.memory}
-                    strokeWidth={2}
-                    name="Memory"
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-[220px] text-sm text-muted-foreground">
-                Collecting data...
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="pb-0">
-          <CardTitle className="text-sm">System Health</CardTitle>
-          <CardDescription className="text-xs">
-            Overall system status indicators
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Server Status</span>
-              <Badge variant="default" className="bg-state-ok-soft text-state-ok-on-soft">
-                {isConnected ? 'Healthy' : 'Disconnected'}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">JetStream</span>
-              <Badge variant={serverInfo?.jetstream !== undefined ? 'default' : 'secondary'}
-                     className={serverInfo?.jetstream !== undefined ? 'bg-state-ok-soft text-state-ok-on-soft' : ''}>
-                {serverInfo?.jetstream !== undefined ? 'Enabled' : 'Disabled'}
-              </Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Version</span>
-              <span className="text-sm">{serverInfo?.version || 'N/A'}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Go</span>
-              <span className="text-sm">{serverInfo?.go || 'N/A'}</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { Network } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { EmptyState } from '../page/EmptyState';
+import { Section } from '../page/Section';
+import { TablePanel } from '../page/TablePanel';
 import { formatBytes } from '../../lib/format';
-import { EmptyState } from './EmptyState';
 
 export interface RouteInfo {
   rid: number;
@@ -20,52 +21,43 @@ interface RoutesTabProps {
   routes: RouteInfo[];
 }
 
+const COLUMNS = ['Route ID', 'Remote ID', 'IP', 'Port', 'In msgs', 'Out msgs', 'In bytes', 'Out bytes', 'Subs'];
+
 export function RoutesTab({ routes }: RoutesTabProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Network className="h-4 w-4" /> Cluster Routes ({routes.length})
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Section title="Cluster routes" meta={routes.length}>
+      <TablePanel>
         {routes.length === 0 ? (
-          <EmptyState icon={Network} message="No cluster routes configured. This server is running in standalone mode." />
+          <EmptyState
+            icon={Network}
+            title="No cluster routes"
+            description="This server is running in standalone mode."
+          />
         ) : (
-          <div className="overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Route ID</TableHead>
-                  <TableHead>Remote ID</TableHead>
-                  <TableHead>IP</TableHead>
-                  <TableHead>Port</TableHead>
-                  <TableHead>In Msgs</TableHead>
-                  <TableHead>Out Msgs</TableHead>
-                  <TableHead>In Bytes</TableHead>
-                  <TableHead>Out Bytes</TableHead>
-                  <TableHead>Subs</TableHead>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {COLUMNS.map((c) => <TableHead key={c}>{c}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {routes.map((r) => (
+                <TableRow key={r.rid}>
+                  <TableCell className="font-mono text-xs">{r.rid}</TableCell>
+                  <TableCell className="font-mono text-xs">{r.remote_id}</TableCell>
+                  <TableCell>{r.ip}</TableCell>
+                  <TableCell>{r.port}</TableCell>
+                  <TableCell>{r.in_msgs?.toLocaleString()}</TableCell>
+                  <TableCell>{r.out_msgs?.toLocaleString()}</TableCell>
+                  <TableCell>{formatBytes(r.in_bytes || 0)}</TableCell>
+                  <TableCell>{formatBytes(r.out_bytes || 0)}</TableCell>
+                  <TableCell>{r.subscriptions?.toLocaleString()}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {routes.map((r) => (
-                  <TableRow key={r.rid}>
-                    <TableCell className="font-mono text-xs">{r.rid}</TableCell>
-                    <TableCell className="font-mono text-xs">{r.remote_id}</TableCell>
-                    <TableCell>{r.ip}</TableCell>
-                    <TableCell>{r.port}</TableCell>
-                    <TableCell>{r.in_msgs?.toLocaleString()}</TableCell>
-                    <TableCell>{r.out_msgs?.toLocaleString()}</TableCell>
-                    <TableCell>{formatBytes(r.in_bytes || 0)}</TableCell>
-                    <TableCell>{formatBytes(r.out_bytes || 0)}</TableCell>
-                    <TableCell>{r.subscriptions?.toLocaleString()}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </CardContent>
-    </Card>
+      </TablePanel>
+    </Section>
   );
 }

@@ -1,7 +1,7 @@
-import { Globe, Server } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Badge } from '../ui/badge';
-import { EmptyState } from './EmptyState';
+import { Globe } from 'lucide-react';
+import { EmptyState } from '../page/EmptyState';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 
 export interface GatewayConnection {
   name: string;
@@ -14,41 +14,38 @@ interface GatewaysTabProps {
 }
 
 function GatewayList({ items, direction }: { items: GatewayConnection[]; direction: 'outbound' | 'inbound' }) {
-  const emptyMsg = direction === 'outbound'
-    ? 'No outbound gateways configured. Gateways connect separate NATS clusters.'
-    : 'No inbound gateways connected.';
-
+  const outbound = direction === 'outbound';
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Globe className="h-4 w-4" /> {direction === 'outbound' ? 'Outbound' : 'Inbound'} Gateways ({items.length})
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Section title={outbound ? 'Outbound gateways' : 'Inbound gateways'} meta={items.length}>
+      <Panel>
         {items.length === 0 ? (
-          <EmptyState icon={Globe} message={emptyMsg} />
+          <EmptyState
+            icon={Globe}
+            title={outbound ? 'No outbound gateways' : 'No inbound gateways'}
+            description={outbound ? 'Gateways connect separate NATS clusters.' : 'No remote cluster is connected to this one.'}
+          />
         ) : (
-          <div className="space-y-2">
+          <ul className="divide-y">
             {items.map((gw) => (
-              <div key={gw.name} className="flex items-center justify-between p-3 rounded-md border">
-                <div className="flex items-center gap-2">
-                  <Server className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium text-sm">{gw.name}</span>
-                </div>
-                <Badge variant={direction === 'outbound' ? 'secondary' : 'outline'}>{direction}</Badge>
-              </div>
+              <li key={gw.name} className="flex items-center justify-between gap-4 px-4 py-2.5 text-sm">
+                <span className="truncate font-medium">{gw.name}</span>
+                {gw.connection?.ip && (
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    {gw.connection.ip}{gw.connection.port ? `:${gw.connection.port}` : ''}
+                  </span>
+                )}
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }
 
 export function GatewaysTab({ outbound, inbound }: GatewaysTabProps) {
   return (
-    <div className="space-y-4">
+    <div className="grid gap-8 lg:grid-cols-2">
       <GatewayList items={outbound} direction="outbound" />
       <GatewayList items={inbound} direction="inbound" />
     </div>

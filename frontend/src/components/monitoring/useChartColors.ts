@@ -1,6 +1,3 @@
-import { useMemo } from 'react';
-import { useTheme } from 'next-themes';
-
 export interface ChartColors {
   grid: string;
   text: string;
@@ -14,21 +11,24 @@ export interface ChartColors {
   tooltip: { bg: string; border: string };
 }
 
+/**
+ * Chart colours from the theme tokens in globals.css. SVG strokes and the
+ * tooltip's inline style both resolve CSS variables, so the charts follow the
+ * light and dark themes without reading the theme here.
+ */
+const COLORS: ChartColors = {
+  grid: 'var(--border)',
+  text: 'var(--muted-foreground)',
+  messages: 'var(--chart-1)',
+  bytesIn: 'var(--chart-3)',
+  bytesOut: 'var(--chart-1)',
+  connections: 'var(--chart-5)',
+  cpu: 'var(--chart-2)',
+  memory: 'var(--chart-3)',
+  bar: 'var(--chart-1)',
+  tooltip: { bg: 'var(--popover)', border: 'var(--border)' },
+};
+
 export function useChartColors(): ChartColors {
-  const { resolvedTheme } = useTheme();
-  return useMemo(() => {
-    const dark = resolvedTheme === 'dark';
-    return {
-      grid: dark ? '#333' : '#e5e7eb',
-      text: dark ? '#a1a1aa' : '#6b7280',
-      messages: dark ? '#a78bfa' : '#8884d8',
-      bytesIn: dark ? '#6ee7b7' : '#82ca9d',
-      bytesOut: dark ? '#93c5fd' : '#8884d8',
-      connections: dark ? '#fcd34d' : '#ffc658',
-      cpu: dark ? '#fca5a5' : '#ff7c7c',
-      memory: dark ? '#67e8f9' : '#8dd1e1',
-      bar: dark ? '#a78bfa' : '#8884d8',
-      tooltip: { bg: dark ? '#1f2937' : '#fff', border: dark ? '#374151' : '#e5e7eb' },
-    };
-  }, [resolvedTheme]);
+  return COLORS;
 }
