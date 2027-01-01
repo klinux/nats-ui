@@ -115,8 +115,10 @@ Real-time messaging — publish, subscribe, and request-reply.
   - Live message stream with subject, payload, headers, and timestamp
   - Automatic keepalive (30s ping)
 - **Request-Reply** — send a request and wait for a response:
-  - Configurable timeout (default 5 seconds)
-  - Returns the reply message or a timeout error
+  - Configurable timeout: default 5 seconds, at most 30 seconds
+  - Returns the reply, or `503` when nothing listens on the subject and `504`
+    when no reply arrives in time
+  - The subject must be literal (no `*` or `>`)
 - **View active subjects** — see all subjects with active subscriptions across connections
 
 ### Server Monitoring
@@ -220,6 +222,8 @@ expiry never interferes with reconnects.
 |----------|---------|-------------|
 | `TRUSTED_PROXIES` | _(empty)_ | Comma-separated proxy IPs/CIDRs allowed to set `X-Forwarded-For`. Empty means trust none. |
 | `MAX_UPLOAD_SIZE` | `104857600` | Object store upload ceiling in bytes (100 MiB). Larger uploads get `413`. |
+| `SSE_MAX_STREAMS` | `200` | Concurrent live streams across all users. `0` lifts the cap. |
+| `SSE_MAX_STREAMS_PER_USER` | `20` | Concurrent live streams per user. `0` lifts the cap. |
 | `RATE_LIMIT_RPS` | `20` | Per-IP request rate (burst is 2×). |
 | `CORS_ORIGINS` | `*` | Comma-separated allowed origins. Credentials are only allowed when this is not `*`. |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | Permit the default `JWT_SECRET`/`ADMIN_PASS`, and `ALLOWED_OAUTH2_USERS=*` with an OAuth2 provider, in production. Development only. |
@@ -253,6 +257,17 @@ keeps running, so logging in yourself does not reset an attack in progress.
 Unknown usernames count too, and take as long to refuse as the real one.
 
 Counters live in memory: they reset on restart and are per replica.
+
+### Request limits
+
+- **Request bodies** other than object uploads are capped at 8 MiB, well above
+  NATS's default 1 MiB `max_payload`. Larger ones get `413`.
+- **Request-reply** waits at most 30 seconds, and stops waiting as soon as the
+  browser disconnects. A longer `timeout` is refused with `400`.
+- **Live streams** (message subscribe, KV watch, system events) each hold a
+  NATS subscription while open. Past `SSE_MAX_STREAMS_PER_USER` for one user,
+  or `SSE_MAX_STREAMS` overall, a new stream gets `429` with `Retry-After`;
+  the UI keeps retrying with backoff and connects once another view closes.
 
 ### Security headers
 
@@ -639,6 +654,8 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | `JWT_SECRET` | `change-me-in-production` | Yes | JWT signing key |
 | `TRUSTED_PROXIES` | _(empty)_ | No | Proxies allowed to set `X-Forwarded-For` |
 | `MAX_UPLOAD_SIZE` | `104857600` | No | Object store upload limit in bytes |
+| `SSE_MAX_STREAMS` | `200` | No | Concurrent live streams, all users |
+| `SSE_MAX_STREAMS_PER_USER` | `20` | No | Concurrent live streams per user |
 | `RATE_LIMIT_RPS` | `20` | No | Per-IP request rate |
 | `CORS_ORIGINS` | `*` | No | Allowed CORS origins |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | No | Allow default secrets in production |
