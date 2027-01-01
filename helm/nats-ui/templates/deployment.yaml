@@ -28,6 +28,9 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "nats-ui.serviceAccountName" . }}
+      # Set on the Pod too: it wins over the ServiceAccount, so the token stays
+      # unmounted even with serviceAccount.create=false and an existing account.
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
