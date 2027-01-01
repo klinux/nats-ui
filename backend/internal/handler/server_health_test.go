@@ -24,6 +24,9 @@ func TestHealthResponse(t *testing.T) {
 		// An unhealthy server is a successful answer to "how is the server?":
 		// the UI must get the reason, not a transport error.
 		{"unhealthy keeps the reason", nil, &natsclient.MonitoringError{Path: "/healthz", Status: 503, Body: unhealthy}, http.StatusOK, string(unhealthy), false},
+		// A monitor behind auth answers 401 with JSON that is not a health
+		// report; passing it through left the card on "Checking…" forever.
+		{"JSON without a status is a gateway error", nil, &natsclient.MonitoringError{Path: "/healthz", Status: 401, Body: []byte(`{"error":"unauthorized"}`)}, http.StatusBadGateway, "", true},
 		{"non-JSON upstream error is a gateway error", nil, &natsclient.MonitoringError{Path: "/healthz", Status: 503, Body: []byte("<html>")}, http.StatusBadGateway, "", true},
 		{"unreachable monitor is a gateway error", nil, errors.New("connection refused"), http.StatusBadGateway, "", true},
 	}

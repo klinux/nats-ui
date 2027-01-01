@@ -123,17 +123,7 @@ export async function fetchAllConsumers(): Promise<Record<string, unknown>[]> {
 
 // JetStream Manager - uses API client
 export class JetStreamManager {
-  async createStream(config: {
-    name: string;
-    subjects: string[];
-    description?: string;
-    retention: 'limits' | 'interest' | 'workqueue';
-    storage: 'file' | 'memory';
-    maxMsgs: number;
-    maxBytes: number;
-    maxAge: number;
-    replicas: number;
-  }): Promise<Record<string, unknown>> {
+  async createStream(config: api.CreateStreamPayload): Promise<Record<string, unknown>> {
     return await api.createStream(config) as unknown as Record<string, unknown>;
   }
 

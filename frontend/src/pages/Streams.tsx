@@ -10,6 +10,7 @@ import { StreamList } from '../components/streams/StreamList';
 import { StreamDetail } from '../components/streams/StreamDetail';
 import { MessageBrowser } from '../components/streams/MessageBrowser';
 import { CreateStreamDialog, type CreateStreamFormData } from '../components/streams/CreateStreamDialog';
+import { buildStreamPayload } from '../components/streams/stream-form';
 
 export function Streams() {
   const { connection, isConnected } = useNats();
@@ -57,26 +58,7 @@ export function Streams() {
     if (!connection) { toast.error('Not connected to NATS server'); return; }
 
     try {
-      const config: Record<string, unknown> = {
-        name: data.name,
-        subjects: data.subjects.split(',').map((s) => s.trim()),
-        description: data.description,
-        retention: data.retention,
-        storage: data.storage,
-        maxMsgs: data.maxMsgs,
-        maxBytes: data.maxBytes,
-        maxAge: data.maxAge,
-        replicas: data.replicas,
-      };
-
-      if (data.mirror?.trim()) {
-        config.mirror = { name: data.mirror.trim() };
-      }
-      if (data.sources?.trim()) {
-        config.sources = data.sources.split(',').map((s) => ({ name: s.trim() }));
-      }
-
-      await connection.jetstream.createStream(config as Parameters<typeof connection.jetstream.createStream>[0]);
+      await connection.jetstream.createStream(buildStreamPayload(data));
       setIsCreateOpen(false);
       toast.success(`Stream ${data.name} created successfully`);
       await fetchStreams();
