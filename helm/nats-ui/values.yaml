@@ -62,19 +62,27 @@ existingSecret: ""
 
 serviceAccount:
   create: true
-  automount: true
+  # The app never calls the Kubernetes API, so it does not need a token.
+  automount: false
   annotations: {}
   name: ""
 
 podAnnotations: {}
 podLabels: {}
 
-podSecurityContext: {}
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
 
+# Matches the distroless "nonroot" user baked into the image.
 securityContext:
   readOnlyRootFilesystem: true
   runAsNonRoot: true
-  runAsUser: 1000
+  runAsUser: 65532
+  runAsGroup: 65532
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
 
 service:
   type: ClusterIP
