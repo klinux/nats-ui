@@ -26,10 +26,18 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { requestReply, type RequestReplyResponse } from '../../services/api-client';
 
+/** The backend refuses longer waits (see messages_request.go). */
+const MIN_TIMEOUT_MS = 100;
+const MAX_TIMEOUT_MS = 30_000;
+
 const requestSchema = z.object({
   data: z.string(),
   headers: z.string().optional(),
-  timeout: z.coerce.number().min(100).max(30000).default(5000),
+  timeout: z.coerce
+    .number({ message: 'Timeout must be a number' })
+    .min(MIN_TIMEOUT_MS, `Timeout must be at least ${MIN_TIMEOUT_MS} ms`)
+    .max(MAX_TIMEOUT_MS, `Timeout must be at most ${MAX_TIMEOUT_MS} ms`)
+    .default(5000),
 });
 
 type RequestFormData = z.infer<typeof requestSchema>;
@@ -138,8 +146,15 @@ export function RequestReplyPanel({ topic, isExpanded, onToggle }: RequestReplyP
                     id="req-timeout"
                     type="number"
                     className="text-xs h-8"
+                    aria-invalid={form.formState.errors.timeout ? true : undefined}
+                    aria-describedby={form.formState.errors.timeout ? 'req-timeout-error' : undefined}
                     {...form.register('timeout')}
                   />
+                  {form.formState.errors.timeout && (
+                    <p id="req-timeout-error" className="text-xs text-destructive">
+                      {form.formState.errors.timeout.message}
+                    </p>
+                  )}
                 </div>
               </div>
               <Button
