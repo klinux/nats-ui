@@ -1,5 +1,5 @@
 # Stage 1: Build frontend
-FROM node:24-alpine AS frontend-builder
+FROM node:26-alpine AS frontend-builder
 # pnpm version comes from the "packageManager" field in frontend/package.json.
 # Do not use pnpm@latest: an unpinned upgrade broke the image build once already.
 RUN corepack enable
