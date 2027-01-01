@@ -41,7 +41,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers,
   });
 
-  if (response.status === 401) {
+  // Only a request that carried a session can have had it expire. Without one
+  // — a login attempt — a 401 is an answer to show, not a reason to reload.
+  if (response.status === 401 && token) {
     clearToken();
     window.location.href = '/login';
     throw new UnauthorizedError();
