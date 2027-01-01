@@ -1,6 +1,5 @@
-import { HeartPulse } from 'lucide-react';
-
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 import type { HealthSummary } from '../../lib/health';
 import { STATE_BG, STATE_SOFT } from '../../lib/state';
 
@@ -20,12 +19,8 @@ interface HealthCardProps {
  */
 export function HealthCard({ health, jetStreamEnabled, slowConsumers }: HealthCardProps) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">Server Health</CardTitle>
-        <HeartPulse className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Section title="Server health">
+      <Panel className="space-y-4 p-5">
         {health ? (
           <div role="status" className={`rounded-md px-3 py-2 ${STATE_SOFT[health.level]}`}>
             <div className="flex items-center gap-2 font-semibold">
@@ -61,7 +56,7 @@ export function HealthCard({ health, jetStreamEnabled, slowConsumers }: HealthCa
             </dd>
           </div>
         </dl>
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }

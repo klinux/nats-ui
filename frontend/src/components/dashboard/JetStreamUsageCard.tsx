@@ -1,6 +1,5 @@
-import { HardDrive } from 'lucide-react';
-
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 import { formatBytes } from '../../lib/format';
 import type { JetStreamSummary, UsageMeter } from '../../lib/jetstream-usage';
 import { STATE_BG, STATE_TEXT } from '../../lib/state';
@@ -19,12 +18,8 @@ interface JetStreamUsageCardProps {
  */
 export function JetStreamUsageCard({ summary, unavailable = false }: JetStreamUsageCardProps) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">JetStream Usage</CardTitle>
-        <HardDrive className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
+    <Section title="JetStream usage">
+      <Panel className="p-5">
         {!summary ? (
           <p className="text-sm text-muted-foreground">
             {unavailable ? 'Usage unavailable: the monitoring endpoint did not answer.' : 'Loading…'}
@@ -47,8 +42,8 @@ export function JetStreamUsageCard({ summary, unavailable = false }: JetStreamUs
             </dl>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }
 
@@ -72,7 +67,7 @@ function UsageRow({ label, meter }: { label: string; meter: UsageMeter }) {
         </span>
       </div>
       <div
-        className="h-2 overflow-hidden rounded-full bg-muted"
+        className="h-1.5 overflow-hidden rounded-full bg-muted"
         role="meter"
         aria-valuenow={percent}
         aria-valuemin={0}

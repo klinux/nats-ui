@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
+import { PageHeader } from '../components/page/PageHeader';
 import { Button } from '../components/ui/button';
 import { useNats } from '../hooks/useNats';
 import { toast } from 'sonner';
@@ -160,33 +161,25 @@ export function Streams() {
   }, [isConnected, fetchStreams]);
 
   if (!isConnected) {
-    return (
-      <div className="h-full flex flex-col p-4">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">Streams</h1>
-            <p className="text-muted-foreground">
-              Connect to NATS server to manage JetStream streams
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageHeader title="Streams" description="Connect to a NATS server to manage JetStream streams." />;
   }
 
   return (
-    <div className="h-full flex flex-col p-4 overflow-hidden">
-      <div className="flex items-center justify-between mb-6 flex-shrink-0">
-        <div>
-          <h1 className="text-3xl font-bold">Streams</h1>
-          <p className="text-muted-foreground">
-            Manage JetStream streams and their configurations
-          </p>
-        </div>
-        <Button onClick={() => setIsCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" /> Create Stream
-        </Button>
-      </div>
+    <>
+      <PageHeader
+        title="Streams"
+        description={loading ? 'JetStream streams and their configuration' : `${streams.length} ${streams.length === 1 ? 'stream' : 'streams'}`}
+        actions={
+          <>
+            <Button variant="outline" onClick={handleImportStream}>
+              <Upload className="mr-1.5 h-4 w-4" /> Import
+            </Button>
+            <Button onClick={() => setIsCreateOpen(true)}>
+              <Plus className="mr-1.5 h-4 w-4" /> Create stream
+            </Button>
+          </>
+        }
+      />
 
       <input ref={importRef} type="file" accept=".json" className="hidden"
         onChange={handleImportFile} />
@@ -200,12 +193,11 @@ export function Streams() {
         onPurgeStream={handlePurgeStream}
         onDeleteStream={handleDeleteStream}
         onExportStream={handleExportStream}
-        onImportStream={handleImportStream}
       />
 
       <StreamDetail stream={selectedStream} onClose={() => setSelectedStream(null)} onRefresh={() => fetchStreams()} />
       <MessageBrowser streamName={messagesStream} onClose={() => setMessagesStream(null)} />
       <CreateStreamDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} onSubmit={handleCreateStream} />
-    </div>
+    </>
   );
 }
