@@ -60,7 +60,9 @@ describe('createStreamSchema', () => {
     expect(parse({ sources: 'EVENTS, a>b' }).error?.issues[0]?.path).toEqual(['sources']);
   });
 
-  it('accepts dotted upstream names, as NATS does', () => {
-    expect(parse({ subjects: '', mirror: 'orders.v2' }).success).toBe(true);
+  it('refuses dotted upstream names, which JetStream rejects', () => {
+    expect(parse({ subjects: '', mirror: 'orders.v2' }).error?.issues[0]?.path).toEqual(['mirror']);
+    expect(parse({ sources: 'orders.v2' }).error?.issues[0]?.path).toEqual(['sources']);
+    expect(parse({ subjects: '', mirror: 'orders-v2_B' }).success).toBe(true);
   });
 });

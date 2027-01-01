@@ -11,6 +11,15 @@ import (
 	"nats-ui-backend/internal/middleware"
 )
 
+// streamNameRule is what JetStream accepts as a stream name. It is stricter
+// than the general identifier check: a dot would read as a subject separator.
+const streamNameRule = "stream names may only contain letters, digits, '-' and '_'"
+
+// isStreamName reports whether JetStream would accept s as a stream name.
+func isStreamName(s string) bool {
+	return middleware.IsValidName(s) && !strings.Contains(s, ".")
+}
+
 // streamSourceRequest names an upstream stream for a mirror or a source.
 type streamSourceRequest struct {
 	Name string `json:"name"`
@@ -37,8 +46,8 @@ type createStreamRequest struct {
 // or from a list of source streams (optionally alongside subjects). A mirror
 // is an exact copy, so it can have neither subjects nor sources.
 func (req *createStreamRequest) validate() error {
-	if !middleware.IsValidName(req.Name) {
-		return errors.New("stream name may only contain letters, digits, '-', '_' and '.'")
+	if !isStreamName(req.Name) {
+		return errors.New(streamNameRule)
 	}
 
 	subjects := req.Subjects[:0]
@@ -77,8 +86,8 @@ func (req *createStreamRequest) validate() error {
 }
 
 func validateUpstream(stream, upstream string) error {
-	if !middleware.IsValidName(upstream) {
-		return fmt.Errorf("upstream stream name %q is invalid", upstream)
+	if !isStreamName(upstream) {
+		return fmt.Errorf("upstream stream name %q is invalid: %s", upstream, streamNameRule)
 	}
 	if upstream == stream {
 		return errors.New("a stream cannot mirror or source itself")

@@ -129,3 +129,31 @@ func TestCreateStreamRejectsInvalidShapes(t *testing.T) {
 		})
 	}
 }
+
+// JetStream refuses dots, spaces and wildcards in stream names; the API must
+// say so with a 400 rather than surface the client library's error as a 500.
+func TestCreateStreamRejectsNamesJetStreamRefuses(t *testing.T) {
+	r, _ := streamsRouter(t)
+	cases := map[string]map[string]any{
+		"dotted name":   {"name": "orders.v2", "subjects": []string{"v2.>"}},
+		"dotted mirror": {"name": "COPY", "mirror": map[string]any{"name": "orders.v2"}},
+		"dotted source": {"name": "AGG", "sources": []map[string]any{{"name": "orders.v2"}}},
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			w := postStream(t, r, body)
+			if w.Code != http.StatusBadRequest {
+				t.Fatalf("status %d, want 400 (%s)", w.Code, w.Body.String())
+			}
+		})
+	}
+}
+
+func TestCreateStreamReportsConflictsAsClientErrors(t *testing.T) {
+	r, _ := streamsRouter(t)
+	// ORDERS already exists with other subjects.
+	w := postStream(t, r, map[string]any{"name": "ORDERS", "subjects": []string{"other.>"}})
+	if w.Code < 400 || w.Code >= 500 {
+		t.Fatalf("status %d, want a 4xx (%s)", w.Code, w.Body.String())
+	}
+}

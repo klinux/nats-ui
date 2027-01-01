@@ -80,7 +80,7 @@ func (h *StreamsHandler) Create(c *gin.Context) {
 
 	stream, err := h.nc.JS().CreateStream(ctx, req.toStreamConfig())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(jetStreamStatus(err), gin.H{"error": err.Error()})
 		return
 	}
 
@@ -113,7 +113,7 @@ func (h *StreamsHandler) Update(c *gin.Context) {
 
 	stream, err := h.nc.JS().UpdateStream(ctx, req.toStreamConfig())
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(jetStreamStatus(err), gin.H{"error": err.Error()})
 		return
 	}
 
