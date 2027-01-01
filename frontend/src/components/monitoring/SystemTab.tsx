@@ -57,7 +57,7 @@ export function SystemTab({ serverInfo, jetStreamInfo, timeSeriesData, colors, i
                   <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
                   <XAxis dataKey="time" tick={{ fill: colors.text, fontSize: 12 }} />
                   <YAxis unit="%" tick={{ fill: colors.text, fontSize: 12 }} />
-                  <Tooltip formatter={(value: number) => [`${value}%`, 'CPU']} contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
+                  <Tooltip formatter={(value) => [`${value ?? 0}%`, 'CPU']} contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
                   <Line
                     type="monotone"
                     dataKey="cpu"
@@ -90,7 +90,7 @@ export function SystemTab({ serverInfo, jetStreamInfo, timeSeriesData, colors, i
                   <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
                   <XAxis dataKey="time" tick={{ fill: colors.text, fontSize: 12 }} />
                   <YAxis tickFormatter={(v: number) => formatBytes(v)} tick={{ fill: colors.text, fontSize: 12 }} />
-                  <Tooltip formatter={(value: number) => [formatBytes(value), 'Memory']} contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
+                  <Tooltip formatter={(value) => [formatBytes(Number(value ?? 0)), 'Memory']} contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
                   <Line
                     type="monotone"
                     dataKey="memory"

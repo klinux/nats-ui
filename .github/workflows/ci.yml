@@ -31,6 +31,11 @@ jobs:
         working-directory: backend
         run: go test ./...
 
+      # Fails only on vulnerabilities our code actually reaches.
+      - name: Vulnerability check
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -40,7 +45,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
       # Version comes from the "packageManager" field in frontend/package.json.
       # Do not use pnpm@latest: an unpinned upgrade broke CI once already.
@@ -55,6 +60,12 @@ jobs:
       - name: Lint
         working-directory: frontend
         run: pnpm lint
+
+      # Production dependencies ship in the image; dev tooling is audited by
+      # Dependabot instead so a dev-only advisory cannot block a release.
+      - name: Audit production dependencies
+        working-directory: frontend
+        run: pnpm audit --prod --audit-level high
 
       # Palette classes bypass the theme tokens entirely, which is how the UI
       # ended up with colour that no theme change could reach. Semantic state

@@ -1,5 +1,5 @@
 # Stage 1: Build frontend
-FROM node:22-alpine AS frontend-builder
+FROM node:24-alpine AS frontend-builder
 # pnpm version comes from the "packageManager" field in frontend/package.json.
 # Do not use pnpm@latest: an unpinned upgrade broke the image build once already.
 RUN corepack enable
@@ -14,7 +14,7 @@ RUN APP_VERSION=${APP_VERSION} pnpm build
 
 # Stage 2: Build Go backend
 # Keep in step with the go directive in backend/go.mod, which CI reads too.
-FROM golang:1.26-alpine AS backend-builder
+FROM golang:1.27.5-alpine AS backend-builder
 WORKDIR /app/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
@@ -22,10 +22,14 @@ COPY backend/ .
 RUN CGO_ENABLED=0 GOOS=linux go build -o /nats-ui-server ./cmd/server
 
 # Stage 3: Final image
-FROM alpine:3.21
-RUN apk add --no-cache ca-certificates mailcap
+# Distroless: no shell, no package manager, CA certificates included. The
+# binary is static (CGO_ENABLED=0), and Go's built-in MIME table covers every
+# asset type the frontend ships, so nothing else is needed at runtime.
+FROM gcr.io/distroless/static-debian13:nonroot
 WORKDIR /app
 COPY --from=backend-builder /nats-ui-server .
 COPY --from=frontend-builder /app/frontend/dist ./static
+# nonroot is uid/gid 65532; the Helm chart's securityContext matches it.
+USER 65532:65532
 EXPOSE 8080
-CMD ["./nats-ui-server"]
+ENTRYPOINT ["./nats-ui-server"]

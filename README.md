@@ -108,8 +108,8 @@ go run ./cmd/server
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 ## Documentation

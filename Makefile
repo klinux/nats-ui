@@ -41,7 +41,7 @@ dev-nats: ## Start NATS server in Docker
 		echo "Starting NATS..."; \
 		docker run -d --rm --name $(NATS_CONTAINER) \
 			-p 4222:4222 -p 8222:8222 \
-			nats:2.11-alpine \
+			nats:2.15-alpine \
 			-js -sd /data -m 8222 \
 			--user $(NATS_USER) --pass $(NATS_PASS) \
 			>/dev/null && echo "NATS started"; \
