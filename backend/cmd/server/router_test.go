@@ -33,6 +33,12 @@ func testServer(t *testing.T) (*httptest.Server, *middleware.AuthMiddleware, *na
 
 func testServerWithConfig(t *testing.T, rateLimitRPS string) (*httptest.Server, *middleware.AuthMiddleware, *natsclient.Client) {
 	t.Helper()
+	return testServerWith(t, func(cfg *config.Config) { cfg.RateLimitRPS = rateLimitRPS })
+}
+
+// testServerWith boots the route table with a config adjusted by tune.
+func testServerWith(t *testing.T, tune func(*config.Config)) (*httptest.Server, *middleware.AuthMiddleware, *natsclient.Client) {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 
 	nc := testutil.StartNATS(t)
@@ -41,8 +47,9 @@ func testServerWithConfig(t *testing.T, rateLimitRPS string) (*httptest.Server, 
 		AdminUser:    "admin",
 		AdminPass:    "pw",
 		CORSOrigins:  "*",
-		RateLimitRPS: rateLimitRPS,
+		RateLimitRPS: "1000",
 	}
+	tune(cfg)
 	auth := middleware.NewAuthMiddleware(cfg.JWTSecret)
 
 	r := newRouter(cfg, nc, auth,

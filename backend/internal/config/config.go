@@ -16,6 +16,12 @@ const (
 	// single request could stream an unbounded body into memory.
 	defaultMaxUploadBytes int64 = 100 << 20 // 100 MiB
 
+	// defaultSSEMaxStreams and defaultSSEMaxStreamsPerUser cap concurrent
+	// live streams (message subscribe, KV watch, system events). Each one
+	// holds a NATS subscription for as long as the browser keeps it open.
+	defaultSSEMaxStreams        = 200
+	defaultSSEMaxStreamsPerUser = 20
+
 	// maxBcryptPasswordLen is bcrypt's input limit in bytes.
 	maxBcryptPasswordLen = 72
 )
@@ -39,6 +45,8 @@ type Config struct {
 	RateLimitRPS          string // requests per second, default "20"
 	TrustedProxies        string // comma-separated proxy IPs/CIDRs allowed to set X-Forwarded-For
 	MaxUploadSize         string // max object-store upload size in bytes
+	SSEMaxStreams         string // max concurrent SSE streams, all users
+	SSEMaxStreamsPerUser  string // max concurrent SSE streams per user
 	AllowInsecureDefaults bool   // permit default secrets in production
 
 	// Keycloak
@@ -62,19 +70,21 @@ type Config struct {
 
 func Load() *Config {
 	cfg := &Config{
-		Port:              getEnv("PORT", "3001"),
-		BaseURL:           getEnv("BASE_URL", "http://localhost:3001"),
-		NatsURL:           getEnv("NATS_URL", "nats://localhost:4222"),
-		NatsUser:          getEnv("NATS_USER", "admin"),
-		NatsPass:          getEnv("NATS_PASS", ""),
-		NatsMonitoringURL: os.Getenv("NATS_MONITORING_URL"),
-		AdminUser:         getEnv("ADMIN_USER", "admin"),
-		AdminPass:         getEnv("ADMIN_PASS", defaultAdminPass),
-		JWTSecret:         getEnv("JWT_SECRET", defaultJWTSecret),
-		CORSOrigins:       getEnv("CORS_ORIGINS", "*"),
-		RateLimitRPS:      getEnv("RATE_LIMIT_RPS", "20"),
-		TrustedProxies:    os.Getenv("TRUSTED_PROXIES"),
-		MaxUploadSize:     os.Getenv("MAX_UPLOAD_SIZE"),
+		Port:                 getEnv("PORT", "3001"),
+		BaseURL:              getEnv("BASE_URL", "http://localhost:3001"),
+		NatsURL:              getEnv("NATS_URL", "nats://localhost:4222"),
+		NatsUser:             getEnv("NATS_USER", "admin"),
+		NatsPass:             getEnv("NATS_PASS", ""),
+		NatsMonitoringURL:    os.Getenv("NATS_MONITORING_URL"),
+		AdminUser:            getEnv("ADMIN_USER", "admin"),
+		AdminPass:            getEnv("ADMIN_PASS", defaultAdminPass),
+		JWTSecret:            getEnv("JWT_SECRET", defaultJWTSecret),
+		CORSOrigins:          getEnv("CORS_ORIGINS", "*"),
+		RateLimitRPS:         getEnv("RATE_LIMIT_RPS", "20"),
+		TrustedProxies:       os.Getenv("TRUSTED_PROXIES"),
+		MaxUploadSize:        os.Getenv("MAX_UPLOAD_SIZE"),
+		SSEMaxStreams:        os.Getenv("SSE_MAX_STREAMS"),
+		SSEMaxStreamsPerUser: os.Getenv("SSE_MAX_STREAMS_PER_USER"),
 
 		AllowInsecureDefaults: os.Getenv("ALLOW_INSECURE_DEFAULTS") == "true",
 		GoogleClientID:        os.Getenv("GOOGLE_CLIENT_ID"),
@@ -185,6 +195,21 @@ func (c *Config) MaxUploadBytes() int64 {
 	n, err := strconv.ParseInt(strings.TrimSpace(c.MaxUploadSize), 10, 64)
 	if err != nil || n <= 0 {
 		return defaultMaxUploadBytes
+	}
+	return n
+}
+
+// StreamLimits returns the concurrent SSE stream caps, overall and per user.
+// 0 turns a cap off; an empty or malformed value keeps the default.
+func (c *Config) StreamLimits() (total, perUser int) {
+	return nonNegativeInt(c.SSEMaxStreams, defaultSSEMaxStreams),
+		nonNegativeInt(c.SSEMaxStreamsPerUser, defaultSSEMaxStreamsPerUser)
+}
+
+func nonNegativeInt(raw string, fallback int) int {
+	n, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || n < 0 {
+		return fallback
 	}
 	return n
 }

@@ -68,6 +68,7 @@ func newRouter(
 		rps = defaultRateLimitRPS
 	}
 	r.Use(middleware.RateLimit(rps))
+	r.Use(middleware.LimitJSONBody(middleware.DefaultMaxJSONBody))
 
 	// Validation helpers
 	validateName := middleware.ValidatePathParam("name")
@@ -158,7 +159,9 @@ func newRouter(
 	// EventSource cannot set an Authorization header, so these authenticate with
 	// a short-lived, SSE-scoped ticket in the query string (see
 	// middleware.RequireStreamAuth) instead of the session token.
-	stream := api.Group("", auth.RequireStreamAuth())
+	total, perUser := cfg.StreamLimits()
+	stream := api.Group("", auth.RequireStreamAuth(),
+		middleware.LimitStreams(middleware.StreamLimits{Total: total, PerUser: perUser}))
 	{
 		stream.GET("/server/events", serverH.SystemEvents)
 		stream.GET("/messages/subscribe", messagesH.Subscribe)

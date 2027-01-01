@@ -26,6 +26,12 @@ data:
   {{- with .Values.config.maxUploadSize }}
   MAX_UPLOAD_SIZE: {{ . | quote }}
   {{- end }}
+  {{- with .Values.config.sseMaxStreams }}
+  SSE_MAX_STREAMS: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.config.sseMaxStreamsPerUser }}
+  SSE_MAX_STREAMS_PER_USER: {{ . | quote }}
+  {{- end }}
   {{- with .Values.config.rateLimitRPS }}
   RATE_LIMIT_RPS: {{ . | quote }}
   {{- end }}
