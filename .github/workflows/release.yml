@@ -39,7 +39,7 @@ jobs:
           } >> $GITHUB_OUTPUT
 
       - name: Set up Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
 
       - name: Update chart version and package
         run: |
