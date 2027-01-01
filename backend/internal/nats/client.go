@@ -137,10 +137,23 @@ func (c *Client) FetchMonitoring(path string) (json.RawMessage, error) {
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("monitoring %s: HTTP %d", path, resp.StatusCode)
+		return nil, &MonitoringError{Path: path, Status: resp.StatusCode, Body: body}
 	}
 
 	return json.RawMessage(body), nil
+}
+
+// MonitoringError is a non-200 answer from the monitoring endpoint. It keeps
+// the body because some endpoints explain themselves there: /healthz answers
+// 503 with the reason the server is unhealthy.
+type MonitoringError struct {
+	Path   string
+	Status int
+	Body   []byte
+}
+
+func (e *MonitoringError) Error() string {
+	return fmt.Sprintf("monitoring %s: HTTP %d", e.Path, e.Status)
 }
 
 // deriveHTTPURL maps a NATS client URL onto the server's monitoring endpoint:
