@@ -64,51 +64,13 @@ func (h *StreamsHandler) Get(c *gin.Context) {
 	})
 }
 
-type createStreamRequest struct {
-	Name        string   `json:"name" binding:"required"`
-	Subjects    []string `json:"subjects" binding:"required"`
-	Description string   `json:"description"`
-	Retention   string   `json:"retention"`
-	Storage     string   `json:"storage"`
-	MaxMsgs     int64    `json:"maxMsgs"`
-	MaxBytes    int64    `json:"maxBytes"`
-	MaxAge      int64    `json:"maxAge"` // seconds
-	Replicas    int      `json:"replicas"`
-}
-
-func (req *createStreamRequest) toStreamConfig() jetstream.StreamConfig {
-	cfg := jetstream.StreamConfig{
-		Name:        req.Name,
-		Subjects:    req.Subjects,
-		Description: req.Description,
-		MaxMsgs:     req.MaxMsgs,
-		MaxBytes:    req.MaxBytes,
-		MaxAge:      time.Duration(req.MaxAge) * time.Second,
-		Replicas:    req.Replicas,
-	}
-	switch req.Retention {
-	case "interest":
-		cfg.Retention = jetstream.InterestPolicy
-	case "workqueue":
-		cfg.Retention = jetstream.WorkQueuePolicy
-	default:
-		cfg.Retention = jetstream.LimitsPolicy
-	}
-	switch req.Storage {
-	case "memory":
-		cfg.Storage = jetstream.MemoryStorage
-	default:
-		cfg.Storage = jetstream.FileStorage
-	}
-	if cfg.Replicas == 0 {
-		cfg.Replicas = 1
-	}
-	return cfg
-}
-
 func (h *StreamsHandler) Create(c *gin.Context) {
 	var req createStreamRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if err := req.validate(); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -144,6 +106,10 @@ func (h *StreamsHandler) Update(c *gin.Context) {
 	defer cancel()
 
 	req.Name = c.Param("name")
+	if err := req.validate(); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 
 	stream, err := h.nc.JS().UpdateStream(ctx, req.toStreamConfig())
 	if err != nil {
