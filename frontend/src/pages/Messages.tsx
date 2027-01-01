@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { MessageSquare } from 'lucide-react';
 
-import { Card, CardContent } from '../components/ui/card';
+import { PageHeader } from '../components/page/PageHeader';
+import { Panel } from '../components/page/Panel';
+import { EmptyState } from '../components/page/EmptyState';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useNats } from '../hooks/useNats';
 import { filterMessages } from '../lib/message-filter';
@@ -62,32 +64,17 @@ export function Messages() {
   );
 
   if (!isConnected) {
-    return (
-      <div className="space-y-4 p-4">
-        <div>
-          <h1 className="text-3xl font-bold">Topics</h1>
-          <p className="text-muted-foreground">
-            Connect to NATS server to manage topics and messages
-          </p>
-        </div>
-      </div>
-    );
+    return <PageHeader title="Messages" description="Connect to a NATS server to manage topics and messages." />;
   }
 
-
-
   return (
-    <div className="h-full flex flex-col p-4">
-      <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold">Topics</h1>
-          <p className="text-sm text-muted-foreground">
-            Browse subjects, publish messages, and perform request-reply
-          </p>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        title="Messages"
+        description="Browse subjects, publish messages and send requests."
+      />
 
-      <div className="flex-1 lg:grid lg:grid-cols-12 gap-4 lg:min-h-0 lg:max-h-[calc(100vh-10rem)]">
+      <div className="flex-1 gap-4 lg:grid lg:min-h-0 lg:max-h-[calc(100vh-12rem)] lg:grid-cols-12">
         {/* Topic List — 3 cols */}
         <div className="lg:col-span-3 flex flex-col min-h-0 mb-4 lg:mb-0">
           <TopicList
@@ -107,26 +94,20 @@ export function Messages() {
         {/* Topic Detail — 9 cols */}
         <div className="lg:col-span-9 flex flex-col min-h-0">
           {!selectedTopic ? (
-            <Card className="flex-1 flex flex-col">
-              <CardContent className="flex-1 flex items-center justify-center p-8">
-                <div className="text-center space-y-3">
-                  <MessageSquare className="h-10 w-10 mx-auto text-muted-foreground/50" />
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold">Select a Topic</h3>
-                    <p className="text-xs text-muted-foreground max-w-[280px] mx-auto">
-                      Choose a topic from the list to view messages, publish, or perform request-reply
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <Panel className="flex flex-1 items-center justify-center">
+              <EmptyState
+                icon={MessageSquare}
+                title="Select a topic"
+                description="Choose a topic from the list to view messages, publish, or send a request."
+              />
+            </Panel>
           ) : (
             <div className="flex-1 flex flex-col gap-3 min-h-0">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-shrink-0">
                 <TabsList className="h-8">
                   <TabsTrigger value="messages" className="text-xs h-7">Messages</TabsTrigger>
                   <TabsTrigger value="publish" className="text-xs h-7">Publish</TabsTrigger>
-                  <TabsTrigger value="request" className="text-xs h-7">Request-Reply</TabsTrigger>
+                  <TabsTrigger value="request" className="text-xs h-7">Request-reply</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="publish" className="mt-3">
@@ -167,6 +148,6 @@ export function Messages() {
         onOpenChange={setIsAddTopicOpen}
         onAdd={handleAddTopic}
       />
-    </div>
+    </>
   );
 }

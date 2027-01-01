@@ -1,8 +1,12 @@
 import { useState, useCallback } from 'react';
-import { Gauge, Play, Clock, Zap, HardDrive } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
+import { PageHeader } from '../components/page/PageHeader';
+import { Panel } from '../components/page/Panel';
+import { Section } from '../components/page/Section';
+import { StatStrip } from '../components/page/StatStrip';
+import { TablePanel } from '../components/page/TablePanel';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -57,17 +61,10 @@ export function Benchmark() {
   }, [subject, msgSize, numMsgs, numPubs, numSubs]);
 
   return (
-    <div className="h-full flex flex-col p-4 overflow-auto">
-      <div className="flex items-center justify-between mb-6 flex-shrink-0">
-        <div>
-          <h1 className="text-3xl font-bold">Benchmark</h1>
-          <p className="text-muted-foreground">
-            Run performance benchmarks against your NATS server
-          </p>
-        </div>
-      </div>
+    <>
+      <PageHeader title="Benchmark" description="Run performance benchmarks against your NATS server." />
 
-      <div className="grid gap-6 lg:grid-cols-2 mb-6">
+      <div className="grid items-start gap-8 lg:grid-cols-2">
         <BenchmarkForm
           subject={subject}
           msgSize={msgSize}
@@ -87,7 +84,7 @@ export function Benchmark() {
       </div>
 
       {history.length > 0 && <BenchmarkHistory history={history} />}
-    </div>
+    </>
   );
 }
 
@@ -101,13 +98,8 @@ function BenchmarkForm({
   onNumSubsChange: (v: number) => void; onRun: () => void;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Gauge className="h-4 w-4" /> Configuration
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <Section title="Configuration">
+      <Panel className="space-y-4 p-5">
         <div className="space-y-1">
           <Label htmlFor="bench-subject" className="text-xs">Subject (required)</Label>
           <Input
@@ -120,7 +112,7 @@ function BenchmarkForm({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label htmlFor="bench-msg-size" className="text-xs">Message Size (bytes)</Label>
+            <Label htmlFor="bench-msg-size" className="text-xs">Message size (bytes)</Label>
             <Input
               id="bench-msg-size"
               type="number"
@@ -131,7 +123,7 @@ function BenchmarkForm({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="bench-num-msgs" className="text-xs">Number of Messages</Label>
+            <Label htmlFor="bench-num-msgs" className="text-xs">Number of messages</Label>
             <Input
               id="bench-num-msgs"
               type="number"
@@ -166,52 +158,36 @@ function BenchmarkForm({
         </div>
         <Button onClick={onRun} disabled={running} className="w-full">
           <Play className="mr-2 h-4 w-4" />
-          {running ? 'Running...' : 'Run Benchmark'}
+          {running ? 'Running...' : 'Run benchmark'}
         </Button>
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }
 
 function BenchmarkResults({ result }: { result: BenchResult }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <ResultCard icon={Zap} label="Messages/sec" value={result.msgs_per_sec.toLocaleString()} />
-      <ResultCard icon={HardDrive} label="Bytes/sec" value={formatBytes(result.bytes_per_sec) + '/s'} />
-      <ResultCard icon={Clock} label="Duration" value={`${result.duration_ms.toLocaleString()} ms`} />
-      <ResultCard icon={Gauge} label="Total Messages" value={result.total_msgs.toLocaleString()} />
-      <ResultCard icon={HardDrive} label="Total Bytes" value={formatBytes(result.total_bytes)} />
-      <ResultCard icon={Gauge} label="Message Size" value={formatBytes(result.msg_size)} />
-    </div>
-  );
-}
-
-function ResultCard({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
-  return (
-    <Card>
-      <CardContent className="pt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className="text-lg font-bold">{value}</p>
-          </div>
-          <Icon className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </CardContent>
-    </Card>
+    <Section title="Last run">
+      <StatStrip
+        className="sm:grid-cols-2 lg:grid-cols-2"
+        stats={[
+          { label: 'Messages/sec', value: result.msgs_per_sec.toLocaleString() },
+          { label: 'Bytes/sec', value: `${formatBytes(result.bytes_per_sec)}/s` },
+          { label: 'Duration', value: `${result.duration_ms.toLocaleString()} ms` },
+          { label: 'Total messages', value: result.total_msgs.toLocaleString() },
+          { label: 'Total bytes', value: formatBytes(result.total_bytes) },
+          { label: 'Message size', value: formatBytes(result.msg_size) },
+        ]}
+      />
+    </Section>
   );
 }
 
 function BenchmarkHistory({ history }: { history: HistoryEntry[] }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm flex items-center gap-2">
-          <Clock className="h-4 w-4" /> History ({history.length})
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-auto max-h-64">
+    <Section title="History" meta={history.length}>
+      <TablePanel>
+        <div className="max-h-80 overflow-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -232,14 +208,14 @@ function BenchmarkHistory({ history }: { history: HistoryEntry[] }) {
                   <TableCell>{entry.result.total_msgs.toLocaleString()}</TableCell>
                   <TableCell>{formatBytes(entry.result.msg_size)}</TableCell>
                   <TableCell>{entry.result.duration_ms} ms</TableCell>
-                  <TableCell className="font-bold">{entry.result.msgs_per_sec.toLocaleString()}</TableCell>
+                  <TableCell className="font-semibold">{entry.result.msgs_per_sec.toLocaleString()}</TableCell>
                   <TableCell>{formatBytes(entry.result.bytes_per_sec)}/s</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
-      </CardContent>
-    </Card>
+      </TablePanel>
+    </Section>
   );
 }

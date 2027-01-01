@@ -8,7 +8,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 
-import { Card, CardContent } from '../ui/card';
+import { Panel } from '../page/Panel';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
@@ -17,7 +17,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../ui/collapsible';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { NatsService } from '../../services/nats-service';
 
@@ -66,12 +65,11 @@ export function PublishForm({ topic, connection, isExpanded, onToggle }: Publish
 
   return (
     <Collapsible open={isExpanded} onOpenChange={onToggle} className="flex-shrink-0">
-      <Card className={cn('overflow-hidden pt-0 gap-1', !isExpanded && 'pb-0')}>
+      <Panel>
         <CollapsibleTrigger asChild>
-          <div className="cursor-pointer hover:bg-muted/50 transition-colors px-4 py-3">
+          <div className="cursor-pointer px-4 py-3 transition-colors hover:bg-muted/40">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Send className="h-4 w-4" />
                 <span className="text-sm font-semibold">Publish</span>
               </div>
               {isExpanded ? (
@@ -84,7 +82,7 @@ export function PublishForm({ topic, connection, isExpanded, onToggle }: Publish
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <CardContent className="px-4 pb-4 pt-0">
+          <div className="border-t px-4 pb-4 pt-3">
             <form
               onSubmit={form.handleSubmit(handleSubmit)}
               className="space-y-3"
@@ -121,9 +119,9 @@ export function PublishForm({ topic, connection, isExpanded, onToggle }: Publish
                 Publish Message
               </Button>
             </form>
-          </CardContent>
+          </div>
         </CollapsibleContent>
-      </Card>
+      </Panel>
     </Collapsible>
   );
 }

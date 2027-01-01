@@ -9,7 +9,8 @@ import {
   X,
 } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
+import { EmptyState } from '../page/EmptyState';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Input } from '../ui/input';
@@ -53,19 +54,18 @@ export function MessageList({
   );
 
   return (
-    <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-      <CardHeader className="flex-shrink-0 pb-2">
+    <Panel className="flex min-h-0 flex-1 flex-col">
+      <div className="flex-shrink-0 space-y-2 border-b px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-sm truncate">
-            <MessageSquare className="h-4 w-4 flex-shrink-0" />
-            <span className="truncate">{topic}</span>
-            <Badge variant="secondary" className="text-[10px] flex-shrink-0">
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+            <span className="truncate font-mono">{topic}</span>
+            <Badge variant="secondary" className="flex-shrink-0 text-[10px] tabular">
               {filtered.length}{search && `/${messages.length}`}
             </Badge>
-          </CardTitle>
+          </h2>
           <div className="flex items-center gap-1 flex-shrink-0">
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               className="h-7 w-7"
               onClick={onExport}
@@ -75,7 +75,7 @@ export function MessageList({
               <Download className="h-3.5 w-3.5" />
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               className="h-7 w-7"
               onClick={onClear}
@@ -123,33 +123,25 @@ export function MessageList({
             )}
           </div>
         )}
-      </CardHeader>
-      <CardContent className="flex-1 overflow-hidden px-4">
-        <div className="h-full overflow-y-auto space-y-2 pr-1">
+      </div>
+      <div className="flex-1 overflow-hidden">
+        <div className="h-full space-y-2 overflow-y-auto p-3">
           {filtered.length === 0 ? (
-            <div className="flex items-center justify-center h-full min-h-[200px]">
-              <div className="text-center space-y-3">
-                <MessageSquare className="h-10 w-10 mx-auto text-muted-foreground/50" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">
-                    {search ? 'No matching messages' : 'No messages yet'}
-                  </p>
-                  <p className="text-xs text-muted-foreground max-w-[240px]">
-                    {search
-                      ? 'Try a different search term'
-                      : isSubscribed
-                        ? 'Waiting for messages...'
-                        : 'Subscribe to start receiving messages'}
-                  </p>
-                </div>
-                {!isSubscribed && !search && (
-                  <Button size="sm" onClick={onToggleSubscription} className="text-xs">
-                    <Play className="mr-1 h-3 w-3" />
-                    Subscribe
-                  </Button>
-                )}
-              </div>
-            </div>
+            <EmptyState
+              icon={MessageSquare}
+              title={search ? 'No matching messages' : 'No messages yet'}
+              description={search
+                ? 'Try a different search term'
+                : isSubscribed
+                  ? 'Waiting for messages...'
+                  : 'Subscribe to start receiving messages'}
+              action={!isSubscribed && !search && (
+                <Button size="sm" onClick={onToggleSubscription} className="text-xs">
+                  <Play className="mr-1 h-3 w-3" />
+                  Subscribe
+                </Button>
+              )}
+            />
           ) : (
             filtered.map((message) => (
               <MessageItem
@@ -161,7 +153,7 @@ export function MessageList({
             ))
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }
