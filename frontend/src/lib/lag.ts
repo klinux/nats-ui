@@ -6,7 +6,9 @@
  * and only the toasts knew about the critical threshold at all. Everything that
  * colours, labels or warns about lag reads from here.
  */
-export type LagLevel = 'ok' | 'warn' | 'crit';
+import { STATE_BG, STATE_TEXT, type StateLevel } from './state';
+
+export type LagLevel = StateLevel;
 
 /** Pending messages at which a consumer is considered to be falling behind. */
 export const LAG_WARN = 1_000;
@@ -31,29 +33,11 @@ export function lagLabel(pending: number): string {
 }
 
 /*
- * These maps hold complete class names on purpose. Tailwind scans source text
- * for literal classes, so an interpolated `bg-state-${level}` is never
- * generated — the colour only appeared at all because the same literals happen
- * to exist in other components, and `border-l-state-*`, which appears nowhere
- * else, silently rendered no stripe.
- */
-const DOT_CLASSES: Record<LagLevel, string> = {
-  ok: 'bg-state-ok',
-  warn: 'bg-state-warn',
-  crit: 'bg-state-crit',
-};
-
-const TEXT_CLASSES: Record<LagLevel, string> = {
-  ok: 'text-state-ok',
-  warn: 'text-state-warn',
-  crit: 'text-state-crit',
-};
-
-/*
  * The stripe is an inset shadow on the row's first cell rather than a border on
  * the row: with border-collapse, the table resolves adjacent borders against
  * each other and dropped the last row's stripe entirely.
  */
+// Complete literals for the same Tailwind reason as the maps in ./state.
 const BORDER_CLASSES: Record<LagLevel, string> = {
   ok: 'shadow-[inset_2px_0_0_var(--state-ok)]',
   warn: 'shadow-[inset_2px_0_0_var(--state-warn)]',
@@ -61,11 +45,11 @@ const BORDER_CLASSES: Record<LagLevel, string> = {
 };
 
 export function lagDotClass(pending: number): string {
-  return DOT_CLASSES[lagLevel(pending)];
+  return STATE_BG[lagLevel(pending)];
 }
 
 export function lagTextClass(pending: number): string {
-  return TEXT_CLASSES[lagLevel(pending)];
+  return STATE_TEXT[lagLevel(pending)];
 }
 
 /** Badge variant for the lag level, for shadcn's Badge component. */
