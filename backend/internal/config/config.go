@@ -15,6 +15,9 @@ const (
 	// defaultMaxUploadBytes bounds object-store uploads. Without a ceiling a
 	// single request could stream an unbounded body into memory.
 	defaultMaxUploadBytes int64 = 100 << 20 // 100 MiB
+
+	// maxBcryptPasswordLen is bcrypt's input limit in bytes.
+	maxBcryptPasswordLen = 72
 )
 
 type Config struct {
@@ -133,6 +136,11 @@ func getEnv(key, fallback string) string {
 // they are a hard failure rather than a log line — set ALLOW_INSECURE_DEFAULTS
 // to override (development, demos, CI).
 func (c *Config) Validate(production bool) error {
+	// Not a policy choice but a hard limit, so it applies everywhere: bcrypt
+	// cannot hash more than 72 bytes, and no login would ever succeed.
+	if len(c.AdminPass) > maxBcryptPasswordLen {
+		return fmt.Errorf("ADMIN_PASS is %d bytes; bcrypt accepts at most %d", len(c.AdminPass), maxBcryptPasswordLen)
+	}
 	if !production || c.AllowInsecureDefaults {
 		return nil
 	}
