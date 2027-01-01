@@ -106,17 +106,27 @@ export async function getStream(name: string): Promise<StreamInfo> {
   return request(`/streams/${name}`);
 }
 
-export async function createStream(config: {
+/** An upstream stream for a mirror or a source. */
+export interface StreamSourceRef {
+  name: string;
+}
+
+export interface CreateStreamPayload {
   name: string;
   subjects: string[];
   description?: string;
-  retention: string;
-  storage: string;
+  retention: 'limits' | 'interest' | 'workqueue';
+  storage: 'file' | 'memory';
   maxMsgs: number;
   maxBytes: number;
   maxAge: number;
   replicas: number;
-}): Promise<StreamInfo> {
+  /** Copy another stream exactly; excludes subjects and sources. */
+  mirror?: StreamSourceRef;
+  sources?: StreamSourceRef[];
+}
+
+export async function createStream(config: CreateStreamPayload): Promise<StreamInfo> {
   return request('/streams', { method: 'POST', body: JSON.stringify(config) });
 }
 
