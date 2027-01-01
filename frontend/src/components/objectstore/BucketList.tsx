@@ -1,14 +1,7 @@
 import { useState } from 'react';
-import {
-  Database,
-  Plus,
-  Trash2,
-  RefreshCw,
-  Search,
-  HardDrive,
-} from 'lucide-react';
+import { RefreshCw, Search, Trash2 } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Input } from '../ui/input';
@@ -31,7 +24,6 @@ interface BucketListProps {
   isLoading: boolean;
   onSelect: (name: string) => void;
   onRefresh: () => void;
-  onCreateBucket: () => void;
   onDeleteBucket: (name: string) => void;
 }
 
@@ -41,7 +33,6 @@ export function BucketList({
   isLoading,
   onSelect,
   onRefresh,
-  onCreateBucket,
   onDeleteBucket,
 }: BucketListProps) {
   const [search, setSearch] = useState('');
@@ -54,49 +45,37 @@ export function BucketList({
     : buckets;
 
   return (
-    <Card className="flex-1 flex flex-col overflow-hidden">
-      <CardHeader className="flex-shrink-0 pb-2">
-        <CardTitle className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm">
-            <Database className="h-4 w-4" />
-            Buckets ({buckets.length})
-          </div>
-          <div className="flex gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onRefresh}
-              disabled={isLoading}
-              title="Refresh buckets"
-            >
-              <RefreshCw
-                className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')}
-              />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-7 w-7"
-              onClick={onCreateBucket}
-              title="Create bucket"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </CardTitle>
+    <Panel className="flex flex-1 flex-col">
+      <div className="flex-shrink-0 space-y-2 border-b p-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold">
+            Buckets <span className="ml-1 font-normal text-muted-foreground tabular">{buckets.length}</span>
+          </h2>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            onClick={onRefresh}
+            disabled={isLoading}
+            aria-label="Refresh buckets"
+            title="Refresh buckets"
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
+          </Button>
+        </div>
         <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden />
           <Input
-            placeholder="Filter buckets..."
+            placeholder="Filter buckets…"
+            aria-label="Filter buckets"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-8 pl-8 text-xs"
           />
         </div>
-      </CardHeader>
-      <CardContent className="flex-1 overflow-hidden px-4 relative">
-        <div className="h-full overflow-y-auto space-y-1 pr-1">
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="h-full space-y-0.5 overflow-y-auto p-2">
           {isLoading && buckets.length === 0 ? (
             Array.from({ length: 5 }).map((_, i) => <TopicSkeleton key={i} />)
           ) : filtered.length === 0 ? (
@@ -112,8 +91,8 @@ export function BucketList({
                     className={cn(
                       'flex-1 text-left rounded-md border px-3 py-2 transition-colors',
                       isSelected
-                        ? 'bg-primary/10 border-primary'
-                        : 'hover:bg-muted/50 border-transparent',
+                        ? 'bg-accent text-accent-foreground border-transparent'
+                        : 'hover:bg-muted/60 border-transparent',
                     )}
                     onClick={() => onSelect(bucket.name)}
                   >
@@ -128,10 +107,7 @@ export function BucketList({
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-1">
-                      <span className="flex items-center gap-0.5">
-                        <HardDrive className="h-2.5 w-2.5" />
-                        {formatBytes(bucket.size)}
-                      </span>
+                      <span>{formatBytes(bucket.size)}</span>
                       <span className="text-muted-foreground/50">·</span>
                       <span>{bucket.chunks} chunks</span>
                     </div>
@@ -139,8 +115,9 @@ export function BucketList({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10 flex-shrink-0"
+                    className="h-7 w-7 flex-shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => setDeleteTarget(bucket.name)}
+                    aria-label={`Delete bucket ${bucket.name}`}
                     title="Delete bucket"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -150,8 +127,7 @@ export function BucketList({
             })
           )}
         </div>
-        <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent pointer-events-none" />
-      </CardContent>
+      </div>
 
       <Dialog
         open={!!deleteTarget}
@@ -159,7 +135,7 @@ export function BucketList({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Bucket</DialogTitle>
+            <DialogTitle>Delete bucket</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete bucket &quot;{deleteTarget}&quot;?
               This will permanently delete all objects and cannot be undone.
@@ -170,7 +146,7 @@ export function BucketList({
               Cancel
             </Button>
             <Button
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => {
                 if (deleteTarget) onDeleteBucket(deleteTarget);
                 setDeleteTarget(null);
@@ -181,6 +157,6 @@ export function BucketList({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </Panel>
   );
 }

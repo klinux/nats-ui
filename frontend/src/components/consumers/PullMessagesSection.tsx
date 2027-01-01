@@ -2,7 +2,8 @@ import { AlertTriangle, Download } from 'lucide-react';
 
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Switch } from '../ui/switch';
@@ -23,13 +24,8 @@ export function PullMessagesSection({
   batchSize, onBatchSizeChange, onPull, pulling, messages, ack, onAckChange,
 }: PullMessagesSectionProps) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm flex items-center gap-2">
-          <Download className="h-4 w-4" /> Pull Messages
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <Section title="Pull messages">
+      <Panel className="space-y-3 p-4">
         <div className="flex items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="batch-size" className="text-xs">Batch Size</Label>
@@ -88,7 +84,7 @@ export function PullMessagesSection({
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }

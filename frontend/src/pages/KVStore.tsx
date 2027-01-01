@@ -1,8 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
-import { Eye } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Button } from '../components/ui/button';
+import { PageHeader } from '../components/page/PageHeader';
 import { useNats } from '../hooks/useNats';
 
 import { CreateBucketDialog } from '../components/kv/CreateBucketDialog';
@@ -170,78 +169,45 @@ export function KVStore() {
   }, []);
 
   if (!isConnected) {
-    return (
-      <div className="h-full flex flex-col p-4">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">KV Store</h1>
-            <p className="text-muted-foreground">
-              Connect to NATS server to manage key-value storage
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="max-w-md" />
-        </div>
-      </div>
-    );
+    return <PageHeader title="KV Store" description="Connect to a NATS server to manage key-value storage." />;
   }
 
   return (
-    <div className="h-full flex flex-col p-4 overflow-hidden">
-      <div className="flex items-center justify-between mb-6 flex-shrink-0">
-        <div>
-          <h1 className="text-3xl font-bold">KV Store</h1>
-          <p className="text-muted-foreground">
-            Manage NATS JetStream key-value storage
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <CreateBucketDialog
-            open={isCreateBucketOpen}
-            onOpenChange={setIsCreateBucketOpen}
-            onSubmit={handleCreateBucket}
-          />
-          <EditKeyDialog
-            open={isCreateOpen}
-            onOpenChange={setIsCreateOpen}
-            isEditMode={isEditMode}
-            selectedEntry={selectedEntry}
-            buckets={buckets}
-            currentBucket={currentBucket}
-            onCurrentBucketChange={setCurrentBucket}
-            onSubmit={handleCreateOrUpdate}
-            onClose={handleEditDialogClose}
-          />
-        </div>
-      </div>
+    <>
+      <PageHeader
+        title="KV Store"
+        description="Manage NATS JetStream key-value storage"
+        actions={
+          <>
+            <CreateBucketDialog
+              open={isCreateBucketOpen}
+              onOpenChange={setIsCreateBucketOpen}
+              onSubmit={handleCreateBucket}
+            />
+            <EditKeyDialog
+              open={isCreateOpen}
+              onOpenChange={setIsCreateOpen}
+              isEditMode={isEditMode}
+              selectedEntry={selectedEntry}
+              buckets={buckets}
+              currentBucket={currentBucket}
+              onCurrentBucketChange={setCurrentBucket}
+              onSubmit={handleCreateOrUpdate}
+              onClose={handleEditDialogClose}
+            />
+          </>
+        }
+      />
 
       <KVStatsCards entries={entries} buckets={buckets} />
 
-      <BucketList buckets={buckets} onDeleteBucket={handleDeleteBucket} />
+      <BucketList
+        buckets={buckets}
+        onDeleteBucket={handleDeleteBucket}
+        onWatch={watchBucket ? undefined : setWatchBucket}
+      />
 
-      {/* Watch controls */}
-      {buckets.length > 0 && !watchBucket && (
-        <div className="flex items-center gap-2 mb-4 flex-shrink-0">
-          <span className="text-sm text-muted-foreground">Watch bucket:</span>
-          {buckets.map((b) => (
-            <Button
-              key={b}
-              variant="outline"
-              size="sm"
-              onClick={() => setWatchBucket(b)}
-            >
-              <Eye className="mr-1 h-3 w-3" /> {b}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {watchBucket && (
-        <div className="mb-4 flex-shrink-0">
-          <KVWatchPanel bucket={watchBucket} onClose={() => setWatchBucket(null)} />
-        </div>
-      )}
+      {watchBucket && <KVWatchPanel bucket={watchBucket} onClose={() => setWatchBucket(null)} />}
 
       <KeyValueTable
         entries={entries}
@@ -255,6 +221,6 @@ export function KVStore() {
         onEdit={handleEdit}
         onDelete={handleDelete}
       />
-    </div>
+    </>
   );
 }

@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Input } from '../ui/input';
@@ -75,25 +76,19 @@ export function KVWatchPanel({ bucket, onClose }: KVWatchPanelProps) {
   }, [events]);
 
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-2">
-            <Eye className="h-4 w-4" />
-            Watch: {bucket}
-            {watching && (
-              <Badge variant="default" className="text-[10px]">Live</Badge>
-            )}
-          </div>
-          <Button variant="ghost" size="sm" onClick={onClose} className="text-xs">
-            Close
-          </Button>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
+    <Section
+      title={`Watching ${bucket}`}
+      meta={watching ? (
+        <span className="inline-flex items-center gap-1.5 text-state-ok">
+          <span className="size-1.5 rounded-full bg-state-ok" aria-hidden />Live
+        </span>
+      ) : undefined}
+      actions={<Button variant="ghost" size="sm" onClick={onClose}>Close</Button>}
+    >
+      <Panel className="space-y-3 p-4">
         <div className="flex items-end gap-3">
           <div className="space-y-1 flex-1">
-            <Label htmlFor="kv-key-filter" className="text-xs">Key Filter</Label>
+            <Label htmlFor="kv-key-filter" className="text-xs">Key filter</Label>
             <Input
               id="kv-key-filter"
               value={keyFilter}
@@ -134,7 +129,7 @@ export function KVWatchPanel({ bucket, onClose }: KVWatchPanelProps) {
             ))
           )}
         </div>
-      </CardContent>
-    </Card>
+      </Panel>
+    </Section>
   );
 }

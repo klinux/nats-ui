@@ -1,7 +1,9 @@
 import { useState, useCallback } from 'react';
 import { Users, Pause, Play } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
+import { StatStrip } from '../page/StatStrip';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet';
@@ -148,13 +150,15 @@ export function ConsumerDetail({ consumer, onClose, onRefresh, getActivityStatus
 
 function MetricsGrid({ consumer }: { consumer: Consumer }) {
   return (
-    <div className="grid grid-cols-5 gap-3">
-      <MetricCard label="Delivered" value={consumer.delivered} />
-      <MetricCard label="Acknowledged" value={consumer.acknowledged} />
-      <MetricCard label="Pending" value={consumer.pending} className="text-state-warn" />
-      <MetricCard label="Redelivered" value={consumer.redelivered} className="text-destructive" />
-      <MetricCard label="Waiting" value={consumer.numWaiting} />
-    </div>
+    <StatStrip
+      stats={[
+        { label: 'Delivered', value: consumer.delivered.toLocaleString() },
+        { label: 'Acknowledged', value: consumer.acknowledged.toLocaleString() },
+        { label: 'Pending', value: consumer.pending.toLocaleString(), tone: consumer.pending > 0 ? 'text-state-warn' : undefined },
+        { label: 'Redelivered', value: consumer.redelivered.toLocaleString(), tone: consumer.redelivered > 0 ? 'text-destructive' : undefined },
+        { label: 'Waiting', value: consumer.numWaiting.toLocaleString() },
+      ]}
+    />
   );
 }
 
@@ -162,7 +166,7 @@ function LagIndicator({ lagColor, lagLabel, pending }: { lagColor: string; lagLa
   return (
     <div className="flex items-center gap-3 p-3 rounded-lg border">
       <div className={`w-3 h-3 rounded-full ${lagColor}`} />
-      <span className="text-sm font-medium">Consumer Lag:</span>
+      <span className="text-sm font-medium">Consumer lag</span>
       <Badge variant={lagBadgeVariant(pending)}>{lagLabel}</Badge>
       <span className="text-sm text-muted-foreground ml-auto">
         {pending.toLocaleString()} pending messages
@@ -174,11 +178,8 @@ function LagIndicator({ lagColor, lagLabel, pending }: { lagColor: string; lagLa
 function ConfigAndTimestamps({ consumer, activity }: { consumer: Consumer; activity: { status: string; color: string } }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Configuration</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
+      <Section title="Configuration">
+        <Panel className="space-y-2 p-4">
           <DetailRow
             label="Stream"
             value={
@@ -188,18 +189,15 @@ function ConfigAndTimestamps({ consumer, activity }: { consumer: Consumer; activ
             }
           />
           <DetailRow label="Subject" value={consumer.subject} />
-          <DetailRow label="Deliver Policy" value={consumer.deliverPolicy} />
-          <DetailRow label="Ack Policy" value={consumer.ackPolicy} />
-          <DetailRow label="Max Deliver" value={String(consumer.maxDeliver)} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Timestamps</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
+          <DetailRow label="Deliver policy" value={consumer.deliverPolicy} />
+          <DetailRow label="Ack policy" value={consumer.ackPolicy} />
+          <DetailRow label="Max deliver" value={String(consumer.maxDeliver)} />
+        </Panel>
+      </Section>
+      <Section title="Timestamps">
+        <Panel className="space-y-2 p-4">
           <DetailRow label="Created" value={consumer.created.toLocaleDateString()} />
-          <DetailRow label="Last Activity" value={consumer.lastActivity.toLocaleString()} />
+          <DetailRow label="Last activity" value={consumer.lastActivity.toLocaleString()} />
           <DetailRow
             label="Status"
             value={
@@ -209,17 +207,8 @@ function ConfigAndTimestamps({ consumer, activity }: { consumer: Consumer; activ
               </div>
             }
           />
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function MetricCard({ label, value, className }: { label: string; value: number; className?: string }) {
-  return (
-    <div className="text-center p-2 rounded-lg border">
-      <div className={`text-lg font-bold ${className || ''}`}>{value.toLocaleString()}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
+        </Panel>
+      </Section>
     </div>
   );
 }
@@ -227,7 +216,7 @@ function MetricCard({ label, value, className }: { label: string; value: number;
 function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between items-center gap-2 min-w-0">
-      <span className="text-sm text-muted-foreground shrink-0">{label}:</span>
+      <span className="text-sm text-muted-foreground shrink-0">{label}</span>
       {typeof value === 'string' ? (
         <span className="text-sm font-medium truncate text-right" title={value}>{value}</span>
       ) : (
