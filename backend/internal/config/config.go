@@ -50,6 +50,11 @@ type Config struct {
 	OIDCClientID     string
 	OIDCClientSecret string
 	OIDCScopes       string // space-separated, defaults to "openid email profile"
+
+	// OIDCTrustUnverifiedEmail accepts OIDC logins whose userinfo carries no
+	// email_verified claim, for providers that never send one. An explicit
+	// email_verified=false is still refused.
+	OIDCTrustUnverifiedEmail bool
 }
 
 func Load() *Config {
@@ -85,6 +90,8 @@ func Load() *Config {
 		OIDCClientID:     os.Getenv("OIDC_CLIENT_ID"),
 		OIDCClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
 		OIDCScopes:       getEnv("OIDC_SCOPES", "openid email profile"),
+
+		OIDCTrustUnverifiedEmail: os.Getenv("OIDC_TRUST_UNVERIFIED_EMAIL") == "true",
 	}
 
 	if cfg.JWTSecret == defaultJWTSecret {
@@ -114,18 +121,6 @@ func (c *Config) CORSOriginsList() []string {
 	return origins
 }
 
-func (c *Config) IsAllowedOAuth2User(email string) bool {
-	if c.AllowedOAuth2Users == "*" {
-		return true
-	}
-	for _, allowed := range strings.Split(c.AllowedOAuth2Users, ",") {
-		if strings.TrimSpace(allowed) == email {
-			return true
-		}
-	}
-	return false
-}
-
 func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
@@ -144,18 +139,23 @@ func (c *Config) Validate(production bool) error {
 
 	var insecure []string
 	if c.JWTSecret == defaultJWTSecret {
-		insecure = append(insecure, "JWT_SECRET")
+		insecure = append(insecure, "default JWT_SECRET")
 	}
 	if c.AdminPass == defaultAdminPass {
-		insecure = append(insecure, "ADMIN_PASS")
+		insecure = append(insecure, "default ADMIN_PASS")
+	}
+	// With a provider enabled, "*" lets every account that provider has — every
+	// Google account in the world, say — log in as an administrator.
+	if c.HasOAuth2Provider() && strings.TrimSpace(c.AllowedOAuth2Users) == "*" {
+		insecure = append(insecure, "ALLOWED_OAUTH2_USERS=* with an OAuth2 provider enabled (list emails or @domain entries)")
 	}
 	if len(insecure) == 0 {
 		return nil
 	}
 
 	return fmt.Errorf(
-		"refusing to start with default %s: set a strong value, or set ALLOW_INSECURE_DEFAULTS=true to override",
-		strings.Join(insecure, " and "),
+		"refusing to start with insecure settings: %s. Fix them, or set ALLOW_INSECURE_DEFAULTS=true to override",
+		strings.Join(insecure, "; "),
 	)
 }
 
