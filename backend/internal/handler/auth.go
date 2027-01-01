@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/sha256"
 	"crypto/subtle"
 	"fmt"
 	"log"
@@ -57,7 +58,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	// Both checks always run, and the username comparison is constant-time,
 	// so response timing does not reveal whether a username exists.
-	userOK := subtle.ConstantTimeCompare([]byte(req.Username), []byte(h.cfg.AdminUser)) == 1
+	userOK := sameUsername(req.Username, h.cfg.AdminUser)
 	passOK := h.hash != nil && bcrypt.CompareHashAndPassword(h.hash, []byte(req.Password)) == nil
 	if !userOK || !passOK {
 		h.guard.Fail(ip, req.Username)
@@ -125,4 +126,13 @@ func (h *AuthHandler) StreamTicket(c *gin.Context) {
 		"ticket":     ticket,
 		"expires_in": int(middleware.StreamTicketTTL.Seconds()),
 	})
+}
+
+// sameUsername compares two usernames in time that depends on neither their
+// content nor their length: ConstantTimeCompare returns at once when lengths
+// differ, which would leak the admin username's length, so it compares
+// fixed-size digests instead.
+func sameUsername(a, b string) bool {
+	da, db := sha256.Sum256([]byte(a)), sha256.Sum256([]byte(b))
+	return subtle.ConstantTimeCompare(da[:], db[:]) == 1
 }

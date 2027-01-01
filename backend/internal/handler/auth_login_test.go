@@ -86,3 +86,21 @@ func TestLoginSuccessResetsTheBudget(t *testing.T) {
 		t.Errorf("valid login after a reset = %d, want 200", w.Code)
 	}
 }
+
+func TestSameUsername(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want bool
+	}{
+		{"admin", "admin", true},
+		{"admin", "admi", false},
+		{"admin", "administrator", false},
+		{"Admin", "admin", false},
+		{"", "admin", false},
+	}
+	for _, tc := range cases {
+		if got := sameUsername(tc.a, tc.b); got != tc.want {
+			t.Errorf("sameUsername(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		}
+	}
+}
