@@ -3,6 +3,7 @@ package middleware
 import (
 	"net/http"
 	"regexp"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,6 +13,9 @@ var validName = regexp.MustCompile(`^[a-zA-Z0-9_\-\.]+$`)
 
 // maxNameLen bounds identifiers taken from requests.
 const maxNameLen = 256
+
+// maxSubjectLen bounds subjects taken from requests.
+const maxSubjectLen = 1024
 
 // IsValidName reports whether s is a safe NATS identifier of sane length, as
 // used for stream, consumer and bucket names.
@@ -37,4 +41,18 @@ func ValidatePathParam(paramName string) gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+// IsPublishSubject reports whether s is a literal subject a message can be
+// sent to: dot-separated non-empty tokens, no wildcards, no whitespace.
+func IsPublishSubject(s string) bool {
+	if s == "" || len(s) > maxSubjectLen {
+		return false
+	}
+	for _, token := range strings.Split(s, ".") {
+		if token == "" || token == "*" || token == ">" || strings.ContainsAny(token, " \t\r\n*>") {
+			return false
+		}
+	}
+	return true
 }

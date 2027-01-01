@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/nats-io/nats.go"
 
 	natsclient "nats-ui-backend/internal/nats"
 )
@@ -77,17 +76,10 @@ func (h *MessagesHandler) Subscribe(c *gin.Context) {
 				data = string(msg.Data)
 			}
 
-			headers := make(map[string]string)
-			for k, v := range msg.Header {
-				if len(v) > 0 {
-					headers[k] = v[0]
-				}
-			}
-
 			w.sendJSON(out, map[string]any{
 				"subject":   msg.Subject,
 				"data":      data,
-				"headers":   headers,
+				"headers":   flattenHeaders(msg.Header),
 				"timestamp": time.Now().UnixMilli(),
 				"reply":     msg.Reply,
 			})
@@ -100,62 +92,6 @@ func (h *MessagesHandler) Subscribe(c *gin.Context) {
 			w.keepAlive(out)
 			return true
 		}
-	})
-}
-
-type requestReplyReq struct {
-	Subject string            `json:"subject" binding:"required"`
-	Data    json.RawMessage   `json:"data" binding:"required"`
-	Headers map[string]string `json:"headers"`
-	Timeout int               `json:"timeout"` // milliseconds, default 5000
-}
-
-func (h *MessagesHandler) RequestReply(c *gin.Context) {
-	var req requestReplyReq
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	timeout := 5 * time.Second
-	if req.Timeout > 0 {
-		timeout = time.Duration(req.Timeout) * time.Millisecond
-	}
-
-	natsMsg := &nats.Msg{
-		Subject: req.Subject,
-		Data:    req.Data,
-	}
-	if len(req.Headers) > 0 {
-		natsMsg.Header = nats.Header{}
-		for k, v := range req.Headers {
-			natsMsg.Header.Set(k, v)
-		}
-	}
-
-	resp, err := h.nc.Conn().RequestMsg(natsMsg, timeout)
-	if err != nil {
-		c.JSON(http.StatusGatewayTimeout, gin.H{"error": err.Error()})
-		return
-	}
-
-	var data any
-	if err := json.Unmarshal(resp.Data, &data); err != nil {
-		data = string(resp.Data)
-	}
-
-	headers := make(map[string]string)
-	for k, v := range resp.Header {
-		if len(v) > 0 {
-			headers[k] = v[0]
-		}
-	}
-
-	c.JSON(http.StatusOK, map[string]any{
-		"subject":   resp.Subject,
-		"data":      data,
-		"headers":   headers,
-		"timestamp": time.Now().UnixMilli(),
 	})
 }
 
