@@ -28,7 +28,7 @@ The backend proxies all NATS operations through a REST API, eliminating the need
 
 ## Features
 
-- **Dashboard** — Server info, JetStream stats, connections, resource usage
+- **Dashboard** — Throughput, server health with the reason when unhealthy, JetStream memory/storage usage against its limits
 - **Streams** — Create, update, delete, purge streams; view messages
 - **Consumers** — Manage durable and ephemeral consumers per stream
 - **KV Store** — Create buckets, browse keys, edit values, delete entries

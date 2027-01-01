@@ -132,12 +132,8 @@ func (h *ServerHandler) ServerVarz(c *gin.Context) {
 }
 
 func (h *ServerHandler) HealthCheck(c *gin.Context) {
-	data, err := h.nc.FetchMonitoring("/healthz")
-	if err != nil {
-		c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
-		return
-	}
-	c.Data(http.StatusOK, "application/json", data)
+	status, body := healthResponse(h.nc.FetchMonitoring("/healthz"))
+	c.Data(status, "application/json", body)
 }
 
 // SystemEvents uses Server-Sent Events to stream NATS system events
