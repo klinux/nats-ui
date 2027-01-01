@@ -168,7 +168,7 @@
     /* Tailwind v4 reads --font-sans / --font-mono; the previous
        --font-family-mono matched no utility, so the loaded JetBrains Mono
        never actually applied. */
-    --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
 }
 
