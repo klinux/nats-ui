@@ -1,3 +1,13 @@
+{{- /*
+  The backend refuses to start with ALLOWED_OAUTH2_USERS=* while a provider is
+  enabled; fail at render time instead of shipping a pod that crash-loops.
+  Providers configured only through existingSecret are still caught at startup.
+*/ -}}
+{{- $o := .Values.oauth2 -}}
+{{- $providers := or $o.google.clientID $o.github.clientID (and $o.keycloak.clientID $o.keycloak.url) (and $o.oidc.clientID $o.oidc.issuerURL) -}}
+{{- if and $providers (eq (trim $o.allowedUsers) "*") -}}
+{{- fail "oauth2.allowedUsers is \"*\" while an OAuth2 provider is enabled, which lets any account of that provider log in. Set it to emails and/or @domain entries, e.g. \"@example.com\"." -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -31,4 +41,5 @@ data:
   OIDC_NAME: {{ .Values.oauth2.oidc.name | quote }}
   OIDC_ISSUER_URL: {{ .Values.oauth2.oidc.issuerURL | quote }}
   OIDC_SCOPES: {{ .Values.oauth2.oidc.scopes | quote }}
+  OIDC_TRUST_UNVERIFIED_EMAIL: {{ .Values.oauth2.oidc.trustUnverifiedEmail | default false | quote }}
   {{- end }}

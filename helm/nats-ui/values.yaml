@@ -54,7 +54,12 @@ oauth2:
     clientID: ""
     clientSecret: ""
     scopes: "openid email profile"
-  allowedUsers: "*"  # comma-separated emails or * for all
+    # Accept userinfo with no email_verified claim (e.g. Azure AD). Only for
+    # providers that guarantee the address belongs to the user.
+    trustUnverifiedEmail: false
+  # Comma-separated emails and @domain entries, e.g. "alice@example.com,@corp.io".
+  # "*" allows every account of the provider and is refused while one is enabled.
+  allowedUsers: "*"
 
 # Use an existing secret instead of creating one
 # The secret must contain all sensitive keys (see secret.yaml for the full list)

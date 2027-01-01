@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -26,6 +27,14 @@ type OAuth2Provider struct {
 	UserInfoURL  string `json:"userInfoUrl"`
 	Scopes       string `json:"scopes"`
 	EmailField   string `json:"-"` // field name in userinfo response
+
+	// VerifiedField names the userinfo claim that vouches for the email.
+	VerifiedField string `json:"-"`
+	// EmailsURL is GitHub's verified-address list; GitHub only.
+	EmailsURL string `json:"-"`
+	// TrustUnverifiedEmail accepts a userinfo document with no VerifiedField
+	// claim at all (OIDC_TRUST_UNVERIFIED_EMAIL).
+	TrustUnverifiedEmail bool `json:"-"`
 }
 
 type OAuth2Handler struct {
@@ -57,6 +66,8 @@ func (h *OAuth2Handler) loadProviders() {
 			UserInfoURL:  "https://www.googleapis.com/oauth2/v2/userinfo",
 			Scopes:       "openid email profile",
 			EmailField:   "email",
+			// The v2 userinfo endpoint names the claim differently from OIDC.
+			VerifiedField: "verified_email",
 		}
 	}
 	if id := h.cfg.GitHubClientID; id != "" {
@@ -69,20 +80,22 @@ func (h *OAuth2Handler) loadProviders() {
 			UserInfoURL:  "https://api.github.com/user",
 			Scopes:       "read:user user:email",
 			EmailField:   "email",
+			EmailsURL:    "https://api.github.com/user/emails",
 		}
 	}
 	if id := h.cfg.KeycloakClientID; id != "" && h.cfg.KeycloakURL != "" {
 		base := strings.TrimRight(h.cfg.KeycloakURL, "/") +
 			"/realms/" + h.cfg.KeycloakRealm + "/protocol/openid-connect"
 		h.providers["keycloak"] = &OAuth2Provider{
-			Name:         "keycloak",
-			ClientID:     id,
-			ClientSecret: h.cfg.KeycloakClientSecret,
-			AuthURL:      base + "/auth",
-			TokenURL:     base + "/token",
-			UserInfoURL:  base + "/userinfo",
-			Scopes:       "openid email profile",
-			EmailField:   "email",
+			Name:          "keycloak",
+			ClientID:      id,
+			ClientSecret:  h.cfg.KeycloakClientSecret,
+			AuthURL:       base + "/auth",
+			TokenURL:      base + "/token",
+			UserInfoURL:   base + "/userinfo",
+			Scopes:        "openid email profile",
+			EmailField:    "email",
+			VerifiedField: "email_verified",
 		}
 	}
 	if id := h.cfg.OIDCClientID; id != "" && h.cfg.OIDCIssuerURL != "" {
@@ -92,6 +105,9 @@ func (h *OAuth2Handler) loadProviders() {
 			ClientSecret: h.cfg.OIDCClientSecret,
 			Scopes:       h.cfg.OIDCScopes,
 			EmailField:   "email",
+
+			VerifiedField:        "email_verified",
+			TrustUnverifiedEmail: h.cfg.OIDCTrustUnverifiedEmail,
 		}
 		if err := discoverOIDC(h.cfg.OIDCIssuerURL, p); err != nil {
 			log.Printf("warning: OIDC discovery failed for %s: %v", h.cfg.OIDCIssuerURL, err)
@@ -202,19 +218,26 @@ func (h *OAuth2Handler) Callback(c *gin.Context) {
 	// Exchange code for token
 	accessToken, err := exchangeCode(p, code, redirectURI)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "token exchange failed: " + err.Error()})
+		log.Printf("oauth2: %s token exchange failed: %v", provider, err)
+		c.JSON(http.StatusBadGateway, gin.H{"error": "token exchange failed"})
 		return
 	}
 
 	// Get user info
 	email, err := getUserEmail(p, accessToken)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to get user info: " + err.Error()})
+		log.Printf("oauth2: %s user lookup failed: %v", provider, err)
+		if errors.Is(err, errNoVerifiedEmail) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "your account has no verified email address"})
+			return
+		}
+		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to get user info"})
 		return
 	}
 
 	// Check if user is allowed
 	if !h.cfg.IsAllowedOAuth2User(email) {
+		log.Printf("oauth2: %s login refused for %q: not in ALLOWED_OAUTH2_USERS", provider, email)
 		c.JSON(http.StatusForbidden, gin.H{"error": "user not authorized"})
 		return
 	}

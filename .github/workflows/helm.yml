@@ -53,5 +53,13 @@ jobs:
             --set oauth2.keycloak.url=https://kc.test \
             --set oauth2.keycloak.clientID=test \
             --set oauth2.oidc.issuerURL=https://oidc.test \
-            --set oauth2.oidc.clientID=test
+            --set oauth2.oidc.clientID=test \
+            --set oauth2.allowedUsers=@example.com
+
+      - name: Refuse an open allowlist with a provider enabled
+        run: |
+          if helm template nats-ui helm/nats-ui \
+            --set oauth2.google.clientID=test >/dev/null 2>&1; then
+            echo "chart rendered allowedUsers=* with Google enabled"; exit 1
+          fi
 
