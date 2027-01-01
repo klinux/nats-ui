@@ -1,8 +1,12 @@
 package handler
 
 import (
+	"crypto/subtle"
+	"fmt"
 	"log"
+	"math"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -12,14 +16,25 @@ import (
 )
 
 type AuthHandler struct {
-	cfg  *config.Config
-	auth *middleware.AuthMiddleware
-	hash []byte
+	cfg   *config.Config
+	auth  *middleware.AuthMiddleware
+	hash  []byte
+	guard *middleware.LoginGuard
 }
 
 func NewAuthHandler(cfg *config.Config, auth *middleware.AuthMiddleware) *AuthHandler {
-	hash, _ := bcrypt.GenerateFromPassword([]byte(cfg.AdminPass), bcrypt.DefaultCost)
-	return &AuthHandler{cfg: cfg, auth: auth, hash: hash}
+	hash, err := bcrypt.GenerateFromPassword([]byte(cfg.AdminPass), bcrypt.DefaultCost)
+	if err != nil {
+		// config.Validate rejects the one input that fails (over 72 bytes), so
+		// this is unexpected; with no hash every password login is refused.
+		log.Printf("auth: hashing ADMIN_PASS failed, password login is disabled: %v", err)
+	}
+	return &AuthHandler{
+		cfg:   cfg,
+		auth:  auth,
+		hash:  hash,
+		guard: middleware.NewLoginGuard(middleware.DefaultLoginGuardConfig),
+	}
 }
 
 type loginRequest struct {
@@ -34,17 +49,23 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	if req.Username != h.cfg.AdminUser {
-		log.Printf("auth: failed login attempt for user %q from %s", req.Username, c.ClientIP())
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+	ip := c.ClientIP()
+	if retry, blocked := h.guard.Blocked(ip, req.Username); blocked {
+		refuseLockedOut(c, retry)
 		return
 	}
 
-	if err := bcrypt.CompareHashAndPassword(h.hash, []byte(req.Password)); err != nil {
-		log.Printf("auth: failed login attempt for user %q from %s", req.Username, c.ClientIP())
+	// Both checks always run, and the username comparison is constant-time,
+	// so response timing does not reveal whether a username exists.
+	userOK := subtle.ConstantTimeCompare([]byte(req.Username), []byte(h.cfg.AdminUser)) == 1
+	passOK := h.hash != nil && bcrypt.CompareHashAndPassword(h.hash, []byte(req.Password)) == nil
+	if !userOK || !passOK {
+		h.guard.Fail(ip, req.Username)
+		log.Printf("auth: failed login attempt for user %q from %s", req.Username, ip)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return
 	}
+	h.guard.Succeed(ip, req.Username)
 
 	token, err := h.auth.GenerateToken(req.Username)
 	if err != nil {
@@ -55,6 +76,17 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"token":    token,
 		"username": req.Username,
+	})
+}
+
+// refuseLockedOut answers a login attempt made while blocked.
+func refuseLockedOut(c *gin.Context, retry time.Duration) {
+	secs := int(math.Ceil(retry.Seconds()))
+	mins := int(math.Ceil(retry.Minutes()))
+	log.Printf("auth: login refused for %s: too many failed attempts, blocked for %ds", c.ClientIP(), secs)
+	c.Header("Retry-After", fmt.Sprint(secs))
+	c.JSON(http.StatusTooManyRequests, gin.H{
+		"error": fmt.Sprintf("too many failed login attempts; try again in %d minute(s)", mins),
 	})
 }
 
