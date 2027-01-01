@@ -32,7 +32,7 @@ func exchangeCode(p *OAuth2Provider, code, redirectURI string) (string, error) {
 	}
 	defer resp.Body.Close()
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxProviderResponse))
 	if err != nil {
 		return "", fmt.Errorf("read token response: %w", err)
 	}
@@ -44,82 +44,58 @@ func exchangeCode(p *OAuth2Provider, code, redirectURI string) (string, error) {
 
 	token, ok := result["access_token"].(string)
 	if !ok {
-		return "", fmt.Errorf("no access_token in response: %s", string(body))
+		return "", fmt.Errorf("no access_token in token response (HTTP %d)", resp.StatusCode)
 	}
 	return token, nil
 }
 
-// getUserEmail retrieves the user's email from the provider's userinfo endpoint.
+// getUserEmail returns the user's verified email address.
+//
+// Only a verified address may reach the ALLOWED_OAUTH2_USERS check: anyone can
+// type someone else's address into their own account, so an unverified one
+// proves nothing about who is logging in.
 func getUserEmail(p *OAuth2Provider, accessToken string) (string, error) {
-	req, err := http.NewRequest("GET", p.UserInfoURL, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Authorization", "Bearer "+accessToken)
-	req.Header.Set("Accept", "application/json")
-
-	resp, err := oauth2HTTPClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("read userinfo response: %w", err)
-	}
-
-	var result map[string]any
-	if err := json.Unmarshal(body, &result); err != nil {
-		return "", err
-	}
-
-	email, ok := result[p.EmailField].(string)
-	if !ok || email == "" {
-		// GitHub may not expose email in profile, try emails endpoint
-		if p.Name == "github" {
-			return getGitHubEmail(accessToken)
+	// GitHub's profile email is not promised to be verified; the emails API
+	// says so explicitly, so it is the only source used.
+	if p.Name == "github" {
+		var emails []githubEmail
+		if err := getJSON(p.EmailsURL, accessToken, &emails); err != nil {
+			return "", fmt.Errorf("github emails: %w", err)
 		}
-		return "", fmt.Errorf("no email in userinfo response")
+		return pickGitHubEmail(emails)
 	}
-	return email, nil
+
+	var info map[string]any
+	if err := getJSON(p.UserInfoURL, accessToken, &info); err != nil {
+		return "", fmt.Errorf("userinfo: %w", err)
+	}
+	return verifiedEmail(p, info)
 }
 
-// getGitHubEmail fetches the primary verified email from GitHub's emails API.
-func getGitHubEmail(accessToken string) (string, error) {
-	req, err := http.NewRequest("GET", "https://api.github.com/user/emails", nil)
+// getJSON fetches url with a bearer token and decodes the JSON body into v.
+func getJSON(url, accessToken string, v any) error {
+	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
-		return "", err
+		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+accessToken)
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := oauth2HTTPClient.Do(req)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer resp.Body.Close()
 
-	var emails []struct {
-		Email    string `json:"email"`
-		Primary  bool   `json:"primary"`
-		Verified bool   `json:"verified"`
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxProviderResponse))
 	if err != nil {
-		return "", fmt.Errorf("read github emails response: %w", err)
+		return fmt.Errorf("read response: %w", err)
 	}
-	if err := json.Unmarshal(body, &emails); err != nil {
-		return "", err
+	if err := json.Unmarshal(body, v); err != nil {
+		return fmt.Errorf("parse response: %w", err)
 	}
-
-	for _, e := range emails {
-		if e.Primary && e.Verified {
-			return e.Email, nil
-		}
-	}
-	if len(emails) > 0 {
-		return emails[0].Email, nil
-	}
-	return "", fmt.Errorf("no email found")
+	return nil
 }
