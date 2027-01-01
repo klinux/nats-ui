@@ -38,11 +38,16 @@ NATS UI is configured entirely through environment variables. No config files ar
 
 The dashboard provides an overview of your NATS server:
 
-- Server version, uptime, and cluster info
-- JetStream status — total streams, consumers, messages, and storage usage
-- Active connections count
-- Memory and CPU usage
-- Real-time data refresh
+- Message throughput, with connections, subscriptions and uptime beside it
+- **Server health** from the NATS `/healthz` endpoint. An unhealthy server shows
+  the reason NATS gives; an unreachable monitoring endpoint is reported as such,
+  not as a server fault. Also shows whether JetStream is enabled and the
+  cumulative slow-consumer count.
+- **JetStream usage** — memory and storage against the server's configured
+  limits, coloured amber from 75% and red from 90% (writes are refused once a
+  store is full), plus stream, consumer and message counts and API errors
+- Server version and identity
+- Refreshes every 5 seconds
 
 ### Streams
 

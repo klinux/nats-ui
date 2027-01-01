@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
 import {
   Activity,
   MessageSquare,
@@ -9,17 +8,22 @@ import {
 } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Badge } from '../components/ui/badge';
 import { useNats } from '../hooks/useNats';
 import { fetchNatsInfo, fetchNatsConnections, fetchJetStreamInfo } from '../services/nats-service';
 import { MetricCardSkeleton } from '../components/ui/skeletons';
 import { formatBytes, parseUptimeToSeconds, formatUptimeFromSeconds } from '../lib/format';
-import { easings } from '../lib/animations';
 import { MetricCard } from '../components/dashboard/MetricCard';
 import { ThroughputHero } from '../components/dashboard/ThroughputHero';
 import { pushSample, rates, type Sample } from '../lib/series';
 import { ServerInfo } from '../components/dashboard/ServerInfo';
 import { DisconnectedView } from '../components/dashboard/DisconnectedView';
+import { ConnectionStatusCard } from '../components/dashboard/ConnectionStatusCard';
+import { HealthCard } from '../components/dashboard/HealthCard';
+import { JetStreamUsageCard } from '../components/dashboard/JetStreamUsageCard';
+import { fetchHealthCheck } from '../services/api-client-extended';
+import { summarizeHealth } from '../lib/health';
+import { summarizeJetStream } from '../lib/jetstream-usage';
+import { safeCount } from '../lib/num';
 
 /** How many polls the throughput sparkline remembers (~2.5 min at 5s). */
 const MAX_SAMPLES = 30;
@@ -29,6 +33,8 @@ export default function Dashboard() {
   const [serverInfo, setServerInfo] = useState<Record<string, unknown> | null>(null);
   const [connections, setConnections] = useState<Record<string, unknown> | null>(null);
   const [jetStreamInfo, setJetStreamInfo] = useState<Record<string, unknown> | null>(null);
+  const [healthz, setHealthz] = useState<unknown>(null);
+  const [healthError, setHealthError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   // Read through a ref so fetchMetrics stays stable: depending on the state
@@ -52,15 +58,23 @@ export default function Dashboard() {
     }
 
     try {
-      const [info, conns, js] = await Promise.all([
+      const [info, conns, js, health] = await Promise.all([
         fetchNatsInfo(),
         fetchNatsConnections(),
-        fetchJetStreamInfo()
+        fetchJetStreamInfo(),
+        // Kept apart from the others: a failed health check is itself the
+        // finding to show, not a reason to drop the rest of the dashboard.
+        fetchHealthCheck().then(
+          (body) => ({ body, error: null }),
+          (err: unknown) => ({ body: null, error: err instanceof Error ? err.message : 'Health check failed' }),
+        ),
       ]);
 
       setServerInfo(info);
       setConnections(conns);
       setJetStreamInfo(js);
+      setHealthz(health.body);
+      setHealthError(health.error);
 
       if (typeof info?.in_msgs === 'number') {
         const inMsgs = info.in_msgs;
@@ -136,6 +150,9 @@ export default function Dashboard() {
     uptime: getRealTimeUptime(),
   };
 
+  const health = summarizeHealth(healthz, healthError);
+  const jetStream = summarizeJetStream(jetStreamInfo);
+
   if (!isConnected) {
     return <DisconnectedView status={status} error={error} />;
   }
@@ -184,6 +201,16 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* What needs attention: is the server fit, and is JetStream filling up. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <HealthCard
+          health={health}
+          jetStreamEnabled={jetStream ? jetStream.enabled : null}
+          slowConsumers={serverInfo ? safeCount(serverInfo.slow_consumers) : null}
+        />
+        <JetStreamUsageCard summary={jetStream} unavailable={!initialLoading} />
+      </div>
+
       {/* Data Transfer */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
@@ -217,8 +244,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {/* Server & JetStream Information */}
-      <ServerInfo serverInfo={serverInfo} jetStreamInfo={jetStreamInfo} />
+      <ServerInfo serverInfo={serverInfo} />
 
       {loading && (
         <div className="text-center text-muted-foreground">
@@ -229,69 +255,3 @@ export default function Dashboard() {
     </div>
   );
 }
-
-interface ConnectionStatusCardProps {
-  status: string;
-  error: string | null;
-}
-
-function ConnectionStatusCard({ status, error }: ConnectionStatusCardProps) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <motion.div
-              animate={status === 'connected' ? {
-                scale: [1, 1.08, 1],
-                transition: {
-                  duration: 2,
-                  repeat: Infinity,
-                  ease: easings.standard
-                }
-              } : {}}
-            >
-              <Activity className="h-5 w-5" />
-            </motion.div>
-            Connection Status
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Server</p>
-              <p className="text-lg font-semibold">Backend API</p>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-muted-foreground">Status</p>
-              <motion.div
-                initial={{ scale: 0.9 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.2 }}
-              >
-                <Badge variant={status === 'connected' ? 'default' : 'destructive'}>
-                  {status}
-                </Badge>
-              </motion.div>
-            </div>
-          </div>
-          {error && (
-            <motion.div
-              className="mt-4 p-3 bg-destructive/10 border border-destructive/20 rounded-md"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-            >
-              <p className="text-sm text-destructive">{error}</p>
-            </motion.div>
-          )}
-        </CardContent>
-      </Card>
-    </motion.div>
-  );
-}
-

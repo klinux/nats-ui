@@ -1,15 +1,14 @@
-import { Database, Server } from 'lucide-react';
+import { Server } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
-import { formatBytes } from '../../lib/format';
 
 interface ServerInfoProps {
   serverInfo: Record<string, unknown> | null;
-  jetStreamInfo: Record<string, unknown> | null;
 }
 
-export function ServerInfo({ serverInfo, jetStreamInfo }: ServerInfoProps) {
+/** Server identity; JetStream usage lives in JetStreamUsageCard. */
+export function ServerInfo({ serverInfo }: ServerInfoProps) {
   return (
     <>
       {/* Server Information */}
@@ -48,39 +47,6 @@ export function ServerInfo({ serverInfo, jetStreamInfo }: ServerInfoProps) {
         </Card>
       )}
 
-      {/* JetStream Information */}
-      {jetStreamInfo && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Database className="h-5 w-5" />
-              JetStream
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
-                <p className="text-sm text-muted-foreground">Memory Usage</p>
-                <p className="text-lg font-semibold">{formatBytes(typeof jetStreamInfo.memory === 'number' ? jetStreamInfo.memory : 0)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Storage Usage</p>
-                <p className="text-lg font-semibold">{formatBytes(typeof jetStreamInfo.storage === 'number' ? jetStreamInfo.storage : 0)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">API Requests</p>
-                <p className="text-lg font-semibold">{(() => {
-                  if (jetStreamInfo.api && typeof jetStreamInfo.api === 'object' && jetStreamInfo.api !== null) {
-                    const apiObj = jetStreamInfo.api as Record<string, unknown>;
-                    return typeof apiObj.total === 'number' ? apiObj.total : 0;
-                  }
-                  return 0;
-                })()}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </>
   );
 }
