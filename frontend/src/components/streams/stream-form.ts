@@ -15,19 +15,19 @@ export function splitList(value: string | undefined): string[] {
   return (value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
-/** The identifier rule the backend applies to upstream stream names. */
-const UPSTREAM_NAME = /^[a-zA-Z0-9_.-]+$/;
+/** What JetStream accepts as a stream name: no dots, spaces or wildcards. */
+const STREAM_NAME = /^[a-zA-Z0-9_-]+$/;
 
 /** Why an upstream name is unusable for this stream, or null. */
 function upstreamProblem(stream: string, upstream: string): string | null {
-  if (!UPSTREAM_NAME.test(upstream)) return `"${upstream}" is not a valid stream name`;
+  if (!STREAM_NAME.test(upstream)) return `"${upstream}" is not a valid stream name`;
   if (upstream === stream) return 'A stream cannot mirror or source itself';
   return null;
 }
 
 export const createStreamSchema = z
   .object({
-    name: z.string().min(1, 'Stream name is required').regex(/^[a-zA-Z0-9_-]+$/, 'Invalid stream name'),
+    name: z.string().min(1, 'Stream name is required').regex(STREAM_NAME, 'Use only letters, digits, - and _'),
     subjects: z.string(),
     description: z.string().optional(),
     retention: z.enum(['limits', 'interest', 'workqueue']),

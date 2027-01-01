@@ -134,3 +134,23 @@ func TestValidateRejectsAdminPasswordBcryptCannotHash(t *testing.T) {
 		t.Errorf("Validate rejected a 72-byte password: %v", err)
 	}
 }
+
+func TestStreamLimits(t *testing.T) {
+	tests := []struct {
+		total, perUser         string
+		wantTotal, wantPerUser int
+	}{
+		{"", "", defaultSSEMaxStreams, defaultSSEMaxStreamsPerUser},
+		{"garbage", "-3", defaultSSEMaxStreams, defaultSSEMaxStreamsPerUser},
+		{"50", "5", 50, 5},
+		{"0", "0", 0, 0}, // 0 turns a limit off
+	}
+	for _, tt := range tests {
+		cfg := Config{SSEMaxStreams: tt.total, SSEMaxStreamsPerUser: tt.perUser}
+		total, perUser := cfg.StreamLimits()
+		if total != tt.wantTotal || perUser != tt.wantPerUser {
+			t.Errorf("StreamLimits(%q, %q) = %d, %d, want %d, %d",
+				tt.total, tt.perUser, total, perUser, tt.wantTotal, tt.wantPerUser)
+		}
+	}
+}
