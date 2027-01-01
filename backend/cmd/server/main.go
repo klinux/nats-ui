@@ -68,7 +68,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,
-		Handler: staticOrAPI(r),
+		Handler: newHTTPHandler(cfg, r),
 		// ReadTimeout and WriteTimeout stay unset on purpose: SSE streams are
 		// long-lived and object uploads are slow. Requests are bounded by
 		// per-handler contexts and by the upload size limit instead.
@@ -99,6 +99,13 @@ func awaitShutdown(srv *http.Server, nc *natsclient.Client) {
 		log.Printf("graceful shutdown failed: %v", err)
 	}
 	nc.Close()
+}
+
+// newHTTPHandler is the full HTTP stack: security headers around static files
+// and the API alike.
+func newHTTPHandler(cfg *config.Config, r http.Handler) http.Handler {
+	https := strings.HasPrefix(strings.ToLower(cfg.BaseURL), "https://")
+	return middleware.SecurityHeaders(https)(staticOrAPI(r))
 }
 
 // staticOrAPI serves the built frontend when present, falling back to the API
