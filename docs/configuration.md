@@ -214,7 +214,7 @@ expiry never interferes with reconnects.
 | `MAX_UPLOAD_SIZE` | `104857600` | Object store upload ceiling in bytes (100 MiB). Larger uploads get `413`. |
 | `RATE_LIMIT_RPS` | `20` | Per-IP request rate (burst is 2×). |
 | `CORS_ORIGINS` | `*` | Comma-separated allowed origins. Credentials are only allowed when this is not `*`. |
-| `ALLOW_INSECURE_DEFAULTS` | `false` | Permit the default `JWT_SECRET`/`ADMIN_PASS` in production. Development only. |
+| `ALLOW_INSECURE_DEFAULTS` | `false` | Permit the default `JWT_SECRET`/`ADMIN_PASS`, and `ALLOWED_OAUTH2_USERS=*` with an OAuth2 provider, in production. Development only. |
 
 ### Trusted proxies
 
@@ -226,6 +226,18 @@ attributed to the proxy and one noisy client can rate-limit everybody:
 ```bash
 TRUSTED_PROXIES=10.0.0.0/8,192.168.0.0/16
 ```
+
+### Security headers
+
+Every response — API, static assets and the page itself — carries a
+Content-Security-Policy that only runs scripts served by NATS UI (no inline
+script, no `eval`), plus `X-Frame-Options: DENY`, `X-Content-Type-Options:
+nosniff`, `Referrer-Policy: no-referrer` and a restrictive
+`Permissions-Policy`. The only third-party origins allowed are the Google Fonts
+hosts.
+
+`Strict-Transport-Security` is sent only when `BASE_URL` starts with
+`https://`, so set `BASE_URL` to the public HTTPS address behind your ingress.
 
 ### Insecure defaults
 
@@ -287,7 +299,7 @@ GITHUB_CLIENT_SECRET=xxxxxxxxxxxxxxxx
 
 Scopes requested: `read:user user:email`
 
-> GitHub may not expose the user's email in the profile endpoint. NATS UI automatically falls back to the `/user/emails` API to retrieve the primary verified email.
+> NATS UI reads the address from GitHub's `/user/emails` API and only accepts a **verified** one, preferring the primary. The profile email is ignored, because GitHub does not promise it is verified.
 
 ### Keycloak
 
@@ -348,6 +360,7 @@ OIDC_SCOPES=openid email profile
 | `OIDC_CLIENT_ID` | _(empty)_ | Client ID |
 | `OIDC_CLIENT_SECRET` | _(empty)_ | Client secret |
 | `OIDC_SCOPES` | `openid email profile` | Space-separated scopes |
+| `OIDC_TRUST_UNVERIFIED_EMAIL` | `false` | Accept logins whose userinfo has no `email_verified` claim. An explicit `false` is still refused. |
 
 **Provider examples:**
 
@@ -359,17 +372,32 @@ OIDC_SCOPES=openid email profile
 | Authentik | `https://auth.example.com/application/o/nats-ui/` |
 | Zitadel | `https://your-instance.zitadel.cloud` |
 
-> The OIDC provider's userinfo endpoint must return a JSON object with an `email` field.
+> The OIDC provider's userinfo endpoint must return a JSON object with an `email` field and `email_verified: true`. Some providers, Azure AD among them, never send `email_verified`; for those, set `OIDC_TRUST_UNVERIFIED_EMAIL=true` only if the provider itself guarantees the address belongs to the user.
+
+### Verified emails
+
+Every provider must vouch that the email is verified before the allowlist is
+consulted — anyone can type someone else's address into their own account, so
+an unverified one proves nothing. Google is checked through `verified_email`,
+Keycloak and generic OIDC through `email_verified`, and GitHub through its
+verified-address list. A login without a verified email gets `403`.
 
 ### Restricting Access
 
-By default, any user who successfully authenticates via OAuth2 is granted access. To restrict access to specific users:
+`ALLOWED_OAUTH2_USERS` decides who may log in. It takes exact addresses and
+`@domain` entries, matched case-insensitively:
 
 ```bash
-ALLOWED_OAUTH2_USERS=alice@example.com,bob@example.com
+ALLOWED_OAUTH2_USERS=alice@example.com,@corp.example.com
 ```
 
-Set to `*` (default) to allow all authenticated users.
+A `@domain` entry matches that domain only — not subdomains and not
+look-alikes such as `corp.example.com.evil.io`.
+
+`*` allows every account the provider has — for Google, every Google account in
+the world. In production the backend therefore **refuses to start** with `*`
+while an OAuth2 provider is enabled (and the Helm chart refuses to render).
+`ALLOW_INSECURE_DEFAULTS=true` overrides this for development.
 
 ---
 
@@ -587,7 +615,7 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | `RATE_LIMIT_RPS` | `20` | No | Per-IP request rate |
 | `CORS_ORIGINS` | `*` | No | Allowed CORS origins |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | No | Allow default secrets in production |
-| `ALLOWED_OAUTH2_USERS` | `*` | No | Allowed OAuth2 emails |
+| `ALLOWED_OAUTH2_USERS` | `*` | With OAuth2 | Allowed emails and `@domain` entries; `*` is refused in production while a provider is enabled |
 | `GOOGLE_CLIENT_ID` | _(empty)_ | No | Google OAuth2 |
 | `GOOGLE_CLIENT_SECRET` | _(empty)_ | No | Google OAuth2 |
 | `GITHUB_CLIENT_ID` | _(empty)_ | No | GitHub OAuth2 |
@@ -601,6 +629,7 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | `OIDC_CLIENT_ID` | _(empty)_ | No | OIDC client |
 | `OIDC_CLIENT_SECRET` | _(empty)_ | No | OIDC secret |
 | `OIDC_SCOPES` | `openid email profile` | No | OIDC scopes |
+| `OIDC_TRUST_UNVERIFIED_EMAIL` | `false` | No | Accept OIDC userinfo without an `email_verified` claim |
 
 ### Frontend build variables
 
