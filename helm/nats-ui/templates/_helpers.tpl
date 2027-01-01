@@ -67,3 +67,16 @@ Secret name
 {{- include "nats-ui.fullname" . }}
 {{- end }}
 {{- end }}
+
+{{/*
+A numeric setting as an env value, or "" when unset. Accepts a string ("0")
+or a number (0, 104857600), which Helm hands over as float64: a plain
+toString would print 1.048576e+08, and `with` would drop a 0.
+*/}}
+{{- define "nats-ui.number" -}}
+{{- if kindIs "string" . -}}
+{{- . -}}
+{{- else if or (kindIs "float64" .) (kindIs "int" .) (kindIs "int64" .) -}}
+{{- int64 . | toString -}}
+{{- end -}}
+{{- end }}
