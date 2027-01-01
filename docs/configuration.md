@@ -176,6 +176,9 @@ ADMIN_USER=admin
 ADMIN_PASS=a-secure-password
 ```
 
+`ADMIN_PASS` may be at most 72 bytes, the most bcrypt can hash; the backend
+refuses to start with a longer one rather than silently ignoring the rest.
+
 ### JWT
 
 All sessions (both password and OAuth2) are backed by JWT tokens with a 24-hour expiry.
@@ -226,11 +229,30 @@ expiry never interferes with reconnects.
 Client IPs are what the rate limiter counts, so they must not be forgeable. By
 default no proxy is trusted and the IP comes from the connection itself. Behind
 an ingress or load balancer, list its addresses — otherwise every request is
-attributed to the proxy and one noisy client can rate-limit everybody:
+attributed to the proxy and one noisy client can rate-limit everybody (and, with
+the login lockout below, lock everybody out of the password login):
 
 ```bash
 TRUSTED_PROXIES=10.0.0.0/8,192.168.0.0/16
 ```
+
+### Login lockout
+
+`POST /api/auth/login` has its own brute-force guard, on top of the general
+rate limit. Failed attempts are counted in a 15-minute window:
+
+- **10 failures from one client IP** block that IP from the password login.
+- **50 failures for one username** block that username from every IP, so a
+  distributed guess cannot get around the per-IP limit.
+
+While blocked, the login answers `429 Too Many Requests` with a `Retry-After`
+header — even when the password is right, so a lockout cannot be used to test
+guesses. The window starts at the first failure and the block lifts when it
+ends. A successful login clears the count for that IP only; the username count
+keeps running, so logging in yourself does not reset an attack in progress.
+Unknown usernames count too, and take as long to refuse as the real one.
+
+Counters live in memory: they reset on restart and are per replica.
 
 ### Security headers
 

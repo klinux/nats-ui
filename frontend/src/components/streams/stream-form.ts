@@ -15,6 +15,16 @@ export function splitList(value: string | undefined): string[] {
   return (value ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 }
 
+/** The identifier rule the backend applies to upstream stream names. */
+const UPSTREAM_NAME = /^[a-zA-Z0-9_.-]+$/;
+
+/** Why an upstream name is unusable for this stream, or null. */
+function upstreamProblem(stream: string, upstream: string): string | null {
+  if (!UPSTREAM_NAME.test(upstream)) return `"${upstream}" is not a valid stream name`;
+  if (upstream === stream) return 'A stream cannot mirror or source itself';
+  return null;
+}
+
 export const createStreamSchema = z
   .object({
     name: z.string().min(1, 'Stream name is required').regex(/^[a-zA-Z0-9_-]+$/, 'Invalid stream name'),
@@ -39,8 +49,21 @@ export const createStreamSchema = z
         ctx.addIssue({ code: 'custom', path: ['mirror'], message: 'A mirror cannot have subjects: clear them on the Basic tab' });
       } else if (sources.length > 0) {
         ctx.addIssue({ code: 'custom', path: ['mirror'], message: 'A mirror cannot also have sources' });
+      } else {
+        const problem = upstreamProblem(data.name, mirror);
+        if (problem) ctx.addIssue({ code: 'custom', path: ['mirror'], message: problem });
       }
       return;
+    }
+
+    const seen = new Set<string>();
+    for (const source of sources) {
+      const problem = seen.has(source) ? `Source "${source}" is listed twice` : upstreamProblem(data.name, source);
+      if (problem) {
+        ctx.addIssue({ code: 'custom', path: ['sources'], message: problem });
+        return;
+      }
+      seen.add(source);
     }
     if (subjects.length === 0 && sources.length === 0) {
       ctx.addIssue({ code: 'custom', path: ['subjects'], message: 'Give at least one subject, or a mirror or source' });

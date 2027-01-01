@@ -111,7 +111,11 @@ export function CreateStreamDialog({ open, onOpenChange, onSubmit }: CreateStrea
                 >
                   {(id) => <Input id={id} placeholder="e.g., ORDERS" {...form.register('mirror')} />}
                 </FormField>
-                <FormField label="Sources (optional)" hint="Comma-separated stream names whose messages this stream aggregates.">
+                <FormField
+                  label="Sources (optional)"
+                  hint="Comma-separated stream names whose messages this stream aggregates."
+                  error={errors.sources?.message}
+                >
                   {(id) => <Input id={id} placeholder="e.g., ORDERS, EVENTS" {...form.register('sources')} />}
                 </FormField>
               </div>

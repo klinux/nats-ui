@@ -118,3 +118,19 @@ func TestMaxUploadBytes(t *testing.T) {
 		}
 	}
 }
+
+// bcrypt refuses passwords over 72 bytes. The hash error used to be ignored,
+// which left an empty hash and made every login fail with no explanation.
+func TestValidateRejectsAdminPasswordBcryptCannotHash(t *testing.T) {
+	cfg := Config{JWTSecret: "a-real-secret", AdminPass: strings.Repeat("p", 73)}
+	for _, production := range []bool{true, false} {
+		err := cfg.Validate(production)
+		if err == nil || !strings.Contains(err.Error(), "72") {
+			t.Errorf("Validate(production=%v) = %v, want an error about the 72-byte limit", production, err)
+		}
+	}
+	cfg.AdminPass = strings.Repeat("p", 72)
+	if err := cfg.Validate(true); err != nil {
+		t.Errorf("Validate rejected a 72-byte password: %v", err)
+	}
+}

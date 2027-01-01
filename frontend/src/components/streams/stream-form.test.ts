@@ -36,8 +36,8 @@ describe('createStreamSchema', () => {
 
   it('accepts subjects, a mirror, or sources as the origin of messages', () => {
     expect(parse({}).success).toBe(true);
-    expect(parse({ subjects: '', mirror: 'ORDERS' }).success).toBe(true);
-    expect(parse({ subjects: '', sources: 'ORDERS' }).success).toBe(true);
+    expect(parse({ subjects: '', mirror: 'EVENTS' }).success).toBe(true);
+    expect(parse({ subjects: '', sources: 'EVENTS' }).success).toBe(true);
   });
 
   it('requires one of them', () => {
@@ -47,7 +47,20 @@ describe('createStreamSchema', () => {
   });
 
   it('rejects a mirror that also has subjects or sources', () => {
-    expect(parse({ mirror: 'ORDERS' }).error?.issues[0]?.path).toEqual(['mirror']);
-    expect(parse({ subjects: '', mirror: 'ORDERS', sources: 'EVENTS' }).error?.issues[0]?.path).toEqual(['mirror']);
+    expect(parse({ mirror: 'EVENTS' }).error?.issues[0]?.path).toEqual(['mirror']);
+    expect(parse({ subjects: '', mirror: 'EVENTS', sources: 'AUDIT' }).error?.issues[0]?.path).toEqual(['mirror']);
+  });
+
+  // The backend refused these with a 400; the form let them through.
+  it('refuses what the backend would refuse, on the field at fault', () => {
+    expect(parse({ subjects: '', mirror: 'ORDERS' }).error?.issues[0]?.path).toEqual(['mirror']); // mirror of itself
+    expect(parse({ sources: 'EVENTS, ORDERS' }).error?.issues[0]?.path).toEqual(['sources']); // sources itself
+    expect(parse({ sources: 'EVENTS, EVENTS' }).error?.issues[0]?.message).toMatch(/twice/);
+    expect(parse({ subjects: '', mirror: 'ORD ERS' }).error?.issues[0]?.path).toEqual(['mirror']);
+    expect(parse({ sources: 'EVENTS, a>b' }).error?.issues[0]?.path).toEqual(['sources']);
+  });
+
+  it('accepts dotted upstream names, as NATS does', () => {
+    expect(parse({ subjects: '', mirror: 'orders.v2' }).success).toBe(true);
   });
 });
