@@ -23,7 +23,7 @@ config:
   # Max object-store upload size in bytes (default 104857600 = 100 MiB).
   maxUploadSize: ""
   # Max concurrent live streams (message subscribe, KV watch, system events),
-  # overall and per user. Empty keeps the defaults (200 and 20); "0" lifts one.
+  # overall and per user. Empty keeps the defaults (200 and 20); 0 lifts one.
   sseMaxStreams: ""
   sseMaxStreamsPerUser: ""
   rateLimitRPS: ""

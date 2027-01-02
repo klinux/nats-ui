@@ -67,3 +67,16 @@ Secret name
 {{- include "nats-ui.fullname" . }}
 {{- end }}
 {{- end }}
+
+{{/*
+Keep strings as written. JSON number formatting preserves fractional rates
+and writes ordinary byte counts like 104857600 without scientific notation.
+The string "0" must survive the caller's `with` check.
+*/}}
+{{- define "nats-ui.number" -}}
+{{- if kindIs "string" . -}}
+{{- . -}}
+{{- else if or (kindIs "float64" .) (kindIs "int" .) (kindIs "int64" .) -}}
+{{- mustToJson . -}}
+{{- end -}}
+{{- end }}
