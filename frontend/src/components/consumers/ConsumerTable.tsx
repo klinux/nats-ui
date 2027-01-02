@@ -16,6 +16,7 @@ import { lagStripeClass } from '../../lib/lag';
 import { streamColor } from '../../lib/stream-color';
 import { LagCell } from './LagCell';
 import type { Consumer } from './ConsumerDetail';
+import { WriteOnly } from '../page/WriteOnly';
 
 const COLUMNS = ['Name', 'Stream', 'Subject', 'Status', 'Delivered', 'Pending', 'Redelivered', 'Last activity'];
 
@@ -114,19 +115,21 @@ export function ConsumerTable({ consumers, loading, getActivityStatus, onSelect,
                         aria-label={`Details of ${consumer.name}`} title="Details">
                         <Info className="h-4 w-4" />
                       </Button>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${consumer.name}`}>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem variant="destructive"
-                            onSelect={() => setToDelete({ name: consumer.name, stream: consumer.stream })}>
-                            <Trash2 className="h-4 w-4" />Delete consumer…
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <WriteOnly>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${consumer.name}`}>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem variant="destructive"
+                              onSelect={() => setToDelete({ name: consumer.name, stream: consumer.stream })}>
+                              <Trash2 className="h-4 w-4" />Delete consumer…
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </WriteOnly>
                     </div>
                   </TableCell>
                 </TableRow>

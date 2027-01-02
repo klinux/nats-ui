@@ -19,6 +19,7 @@ import { TablePanel } from '../page/TablePanel';
 
 import { KeyHistorySheet } from './KeyHistorySheet';
 import type { KVEntry } from './types';
+import { WriteOnly } from '../page/WriteOnly';
 
 interface KeyValueTableProps {
   entries: KVEntry[];
@@ -140,10 +141,12 @@ export function KeyValueTable({
                     <TableCell className="text-muted-foreground">{entry.updated.toLocaleDateString()}</TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-0.5">
-                        <Button variant="ghost" size="icon" className="size-8" onClick={() => onEdit(entry)}
-                          aria-label={`Edit ${entry.key}`} title="Edit">
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
+                        <WriteOnly>
+                          <Button variant="ghost" size="icon" className="size-8" onClick={() => onEdit(entry)}
+                            aria-label={`Edit ${entry.key}`} title="Edit">
+                            <Edit3 className="h-4 w-4" />
+                          </Button>
+                        </WriteOnly>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${entry.key}`}>
@@ -154,10 +157,12 @@ export function KeyValueTable({
                             <DropdownMenuItem onSelect={() => setHistoryOf(entry)}>
                               <History className="h-4 w-4" />History
                             </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(entry)}>
-                              <Trash2 className="h-4 w-4" />Delete key…
-                            </DropdownMenuItem>
+                            <WriteOnly>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(entry)}>
+                                <Trash2 className="h-4 w-4" />Delete key…
+                              </DropdownMenuItem>
+                            </WriteOnly>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div>
@@ -169,7 +174,12 @@ export function KeyValueTable({
         )}
       </TablePanel>
 
-      <KeyHistorySheet entry={historyOf} onClose={() => setHistoryOf(null)} onRestore={onRestore} />
+      {historyOf && (
+        <KeyHistorySheet
+          key={JSON.stringify([historyOf.bucket, historyOf.key])}
+          entry={historyOf} onClose={() => setHistoryOf(null)} onRestore={onRestore}
+        />
+      )}
 
       <Dialog open={toDelete !== null} onOpenChange={(open) => { if (!open) setToDelete(null); }}>
         <DialogContent>

@@ -64,6 +64,16 @@ jobs:
           fi
 
 
+      - name: Viewer list reaches the ConfigMap, and "*" is refused with a provider
+        run: |
+          helm template nats-ui helm/nats-ui \
+            --set oauth2.google.clientID=test --set oauth2.allowedUsers=a@x.io \
+            --set oauth2.viewerUsers=@x.io | grep -qF 'VIEWER_OAUTH2_USERS: "@x.io"'
+          if helm template nats-ui helm/nats-ui --set oauth2.google.clientID=test \
+            --set oauth2.allowedUsers=a@x.io --set 'oauth2.viewerUsers=*' >/dev/null 2>&1; then
+            echo "chart rendered viewerUsers=* with Google enabled"; exit 1
+          fi
+
       - name: Numeric limits, zero included, reach the ConfigMap
         run: |
           out=$(helm template nats-ui helm/nats-ui \

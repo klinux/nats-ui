@@ -8,6 +8,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '../ui/alert-dialog';
+import { useCanWrite } from '@/hooks/useCanWrite';
 import { EmptyState } from '../page/EmptyState';
 import { fetchKVHistory, type KVRevision } from '../../services/kv-history';
 import { ValueDiff } from './ValueDiff';
@@ -31,6 +32,7 @@ const OPERATION_LABEL: Record<KVRevision['operation'], string> = {
  * history is never rewritten.
  */
 export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetProps) {
+  const canWrite = useCanWrite();
   const [revisions, setRevisions] = useState<KVRevision[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [compared, setCompared] = useState<KVRevision | null>(null);
@@ -57,7 +59,7 @@ export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetPr
   const current = revisions?.[0];
 
   const restore = async () => {
-    if (!entry || !toRestore) return;
+    if (!canWrite || !entry || !toRestore) return;
     setRestoring(true);
     setRestoreError(null);
     try {
@@ -78,7 +80,8 @@ export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetPr
         <SheetHeader className="border-b">
           <SheetTitle className="font-mono">{entry?.key}</SheetTitle>
           <SheetDescription>
-            History in bucket &ldquo;{entry?.bucket}&rdquo;. Restoring writes the old value as a new revision.
+            History in bucket &ldquo;{entry?.bucket}&rdquo;.
+            {canWrite && ' Restoring writes the old value as a new revision.'}
           </SheetDescription>
         </SheetHeader>
 
@@ -95,7 +98,7 @@ export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetPr
             <ol className="divide-y rounded-lg border">
               {revisions.map((rev) => {
                 const isCurrent = rev === current && rev.operation === 'PUT';
-                const canRestore = rev.operation === 'PUT' && !isCurrent;
+                const isOlderValue = rev.operation === 'PUT' && !isCurrent;
                 return (
                   <li key={rev.revision} className="space-y-3 px-4 py-3">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -107,7 +110,7 @@ export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetPr
                       <time className="text-xs text-muted-foreground" dateTime={rev.created}>
                         {new Date(rev.created).toLocaleString()}
                       </time>
-                      {canRestore && (
+                      {isOlderValue && (
                         <div className="ml-auto flex gap-1">
                           <Button
                             variant="ghost" size="sm" aria-label={`Compare v${rev.revision} with current`}
@@ -116,12 +119,14 @@ export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetPr
                           >
                             Compare
                           </Button>
-                          <Button
-                            variant="outline" size="sm" aria-label={`Restore v${rev.revision}`}
-                            onClick={() => setToRestore(rev)}
-                          >
-                            Restore
-                          </Button>
+                          {canWrite && (
+                            <Button
+                              variant="outline" size="sm" aria-label={`Restore v${rev.revision}`}
+                              onClick={() => setToRestore(rev)}
+                            >
+                              Restore
+                            </Button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -144,7 +149,7 @@ export function KeyHistorySheet({ entry, onClose, onRestore }: KeyHistorySheetPr
       </SheetContent>
 
       <AlertDialog
-        open={toRestore !== null}
+        open={canWrite && toRestore !== null}
         onOpenChange={(open) => { if (!open) { setToRestore(null); setRestoreError(null); } }}
       >
         <AlertDialogContent>
