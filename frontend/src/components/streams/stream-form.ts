@@ -25,6 +25,14 @@ function upstreamProblem(stream: string, upstream: string): string | null {
   return null;
 }
 
+/**
+ * A limit in JetStream's encoding, where -1 means unlimited. Streams made
+ * with the NATS CLI's defaults carry -1, so the form must take it back.
+ */
+const unlimitedOrMore = (what: string) => z.number(`${what} must be a number`)
+  .int(`${what} must be a whole number`)
+  .min(-1, `${what} must be -1 (unlimited) or more`);
+
 export const createStreamSchema = z
   .object({
     name: z.string().min(1, 'Stream name is required').regex(STREAM_NAME, 'Use only letters, digits, - and _'),
@@ -32,9 +40,9 @@ export const createStreamSchema = z
     description: z.string().optional(),
     retention: z.enum(['limits', 'interest', 'workqueue']),
     storage: z.enum(['file', 'memory']),
-    maxMsgs: z.number().min(0),
-    maxBytes: z.number().min(0),
-    maxAge: z.number().min(0),
+    maxMsgs: unlimitedOrMore('Max messages'),
+    maxBytes: unlimitedOrMore('Max bytes'),
+    maxAge: z.number().int('Max age must be whole seconds').min(0, 'Max age must be 0 (forever) or more seconds'),
     replicas: z.number().min(1).max(5),
     mirror: z.string().optional(),
     sources: z.string().optional(),

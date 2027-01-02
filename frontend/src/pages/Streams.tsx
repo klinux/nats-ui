@@ -10,8 +10,10 @@ import { convertJetStreamData, type StreamInfo } from '../components/streams/typ
 import { StreamList } from '../components/streams/StreamList';
 import { StreamDetail } from '../components/streams/StreamDetail';
 import { MessageBrowser } from '../components/streams/MessageBrowser';
-import { CreateStreamDialog, type CreateStreamFormData } from '../components/streams/CreateStreamDialog';
+import { StreamDialog, type CreateStreamFormData } from '../components/streams/StreamDialog';
 import { buildStreamPayload } from '../components/streams/stream-form';
+import { buildStreamUpdate } from '../components/streams/stream-edit';
+import { updateStream } from '../services/api-edit';
 import { WriteOnly } from '../components/page/WriteOnly';
 
 export function Streams() {
@@ -19,6 +21,10 @@ export function Streams() {
   const [streams, setStreams] = useState<StreamInfo[]>([]);
   const [selectedStream, setSelectedStream] = useState<StreamInfo | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // A snapshot taken when Edit is clicked: the list is re-polled every 10 s,
+  // and a fresh object each time would reset the form under the user.
+  const [editing, setEditing] = useState<StreamInfo | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [messagesStream, setMessagesStream] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -72,6 +78,19 @@ export function Streams() {
       else toast.error(`Failed to create stream: ${msg}`);
     }
   }, [connection, fetchStreams]);
+
+  const openEdit = useCallback((stream: StreamInfo) => {
+    setEditing(stream);
+    setIsEditOpen(true);
+  }, []);
+
+  // Errors are left to the dialog, which shows a refusal on the field at fault.
+  const handleEditStream = useCallback(async (data: CreateStreamFormData) => {
+    await updateStream(data.name, buildStreamUpdate(data));
+    setIsEditOpen(false);
+    toast.success(`Stream ${data.name} updated`);
+    await fetchStreams();
+  }, [fetchStreams]);
 
   const handleDeleteStream = useCallback(async (name: string) => {
     if (!connection) { toast.error('Not connected to NATS server'); return; }
@@ -198,11 +217,13 @@ export function Streams() {
         onPurgeStream={handlePurgeStream}
         onDeleteStream={handleDeleteStream}
         onExportStream={handleExportStream}
+        onEditStream={openEdit}
       />
 
       <StreamDetail stream={selectedStream} onClose={() => setSelectedStream(null)} onRefresh={() => fetchStreams()} />
       <MessageBrowser streamName={messagesStream} onClose={() => setMessagesStream(null)} />
-      <CreateStreamDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} onSubmit={handleCreateStream} />
+      <StreamDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} onSubmit={handleCreateStream} />
+      <StreamDialog open={isEditOpen} onOpenChange={setIsEditOpen} onSubmit={handleEditStream} stream={editing} />
     </>
   );
 }

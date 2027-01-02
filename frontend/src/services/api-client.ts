@@ -1,4 +1,5 @@
 import { openEventStream } from './event-stream';
+import { ApiError } from './api-error';
 import { TRANSFER_TIMEOUT_MS, requireSuccess, timedFetch } from './http';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
@@ -51,7 +52,11 @@ export async function request<T>(path: string, { timeoutMs, ...options }: Reques
       throw new UnauthorizedError();
     }
 
-    await requireSuccess(response);
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({ error: response.statusText }));
+      const field = typeof body.field === 'string' ? body.field : undefined;
+      throw new ApiError(body.error || `HTTP ${response.status}`, response.status, field);
+    }
     return response.json();
   }, timeoutMs);
 }
@@ -129,19 +134,6 @@ export interface CreateStreamPayload {
 
 export async function createStream(config: CreateStreamPayload): Promise<StreamInfo> {
   return request('/streams', { method: 'POST', body: JSON.stringify(config) });
-}
-
-export async function updateStream(name: string, config: {
-  subjects: string[];
-  description?: string;
-  retention: string;
-  storage: string;
-  maxMsgs: number;
-  maxBytes: number;
-  maxAge: number;
-  replicas: number;
-}): Promise<StreamInfo> {
-  return request(`/streams/${name}`, { method: 'PUT', body: JSON.stringify(config) });
 }
 
 export async function deleteStream(name: string): Promise<void> {

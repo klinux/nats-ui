@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Info, MoreHorizontal, Trash2, Users } from 'lucide-react';
+import { Info, MoreHorizontal, Pencil, Trash2, Users } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
@@ -7,7 +7,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '../ui/dialog';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { TableRowSkeleton } from '../ui/skeletons';
 import { EmptyState } from '../page/EmptyState';
@@ -16,6 +16,7 @@ import { lagStripeClass } from '../../lib/lag';
 import { streamColor } from '../../lib/stream-color';
 import { LagCell } from './LagCell';
 import type { Consumer } from './ConsumerDetail';
+import type { ConsumerRef } from './EditConsumerDialog';
 import { WriteOnly } from '../page/WriteOnly';
 
 const COLUMNS = ['Name', 'Stream', 'Subject', 'Status', 'Delivered', 'Pending', 'Redelivered', 'Last activity'];
@@ -26,6 +27,7 @@ interface ConsumerTableProps {
   getActivityStatus: (lastActivity: Date) => { status: string; color: string };
   onSelect: (consumer: Consumer) => void;
   onDelete: (name: string, stream: string) => void;
+  onEdit: (consumer: ConsumerRef) => void;
 }
 
 /**
@@ -46,7 +48,7 @@ export function StatusCell({ consumer, activityColor }: { consumer: Consumer; ac
   );
 }
 
-export function ConsumerTable({ consumers, loading, getActivityStatus, onSelect, onDelete }: ConsumerTableProps) {
+export function ConsumerTable({ consumers, loading, getActivityStatus, onSelect, onDelete, onEdit }: ConsumerTableProps) {
   const [toDelete, setToDelete] = useState<{ name: string; stream: string } | null>(null);
 
   if (!loading && consumers.length === 0) {
@@ -123,6 +125,10 @@ export function ConsumerTable({ consumers, loading, getActivityStatus, onSelect,
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => onEdit({ stream: consumer.stream, name: consumer.name })}>
+                              <Pencil className="h-4 w-4" />Edit consumer…
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive"
                               onSelect={() => setToDelete({ name: consumer.name, stream: consumer.stream })}>
                               <Trash2 className="h-4 w-4" />Delete consumer…

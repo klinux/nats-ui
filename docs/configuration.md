@@ -61,9 +61,12 @@ Full lifecycle management for JetStream streams.
   - Name and subject patterns (supports wildcards like `orders.>`)
   - Retention policy: `limits` (default), `interest`, or `workqueue`
   - Storage type: `file` (persistent) or `memory` (fast)
-  - Limits: max messages, max bytes, max age (TTL)
+  - Limits: max messages and max bytes (`-1` = unlimited), max age (TTL, `0` = forever)
   - Replication factor for clustered setups
-- **Update** stream configuration (subjects, limits, retention)
+- **Edit** a stream from its actions menu: subjects, description, limits,
+  replicas, sources, and retention between `limits` and `interest`. Storage,
+  the mirror, and a `workqueue` retention are fixed at creation; the form
+  shows them locked, since JetStream refuses to change them
 - **View messages** stored in a stream (last N messages, up to 100)
 - **Purge** all messages from a stream
 - **Delete** a stream entirely
@@ -86,6 +89,9 @@ Manage consumers attached to streams.
   - Delivered / acknowledged message counts
   - Pending messages and pending acks
   - Waiting pull requests
+- **Edit** a consumer from its actions menu: description, filter subject,
+  max deliver, max ack pending and ack wait. Ack and deliver policy are fixed
+  at creation
 - **Delete** a consumer
 
 ### Key-Value Store
@@ -723,10 +729,16 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | GET | `/api/streams` | List all streams |
 | POST | `/api/streams` | Create a stream |
 | GET | `/api/streams/:name` | Get stream details |
-| PUT | `/api/streams/:name` | Update stream config |
+| PUT | `/api/streams/:name` | Update stream config (see below) |
 | DELETE | `/api/streams/:name` | Delete a stream |
 | POST | `/api/streams/:name/purge` | Purge all messages |
 | GET | `/api/streams/:name/messages` | Fetch messages (query: `last`, max 100) |
+
+`PUT /api/streams/:name` takes the create body without `name` (the name comes
+from the path): `subjects`, `description`, `retention`, `storage`, `maxMsgs`,
+`maxBytes`, `maxAge` (seconds), `replicas`, `mirror`, `sources`. The fields are
+merged onto the stream's current config, so settings the body does not carry
+(duplicate window, max message size, discard policy, …) keep their values.
 
 ### Consumers
 
@@ -736,10 +748,21 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | GET | `/api/streams/:name/consumers` | List consumers for a stream |
 | POST | `/api/streams/:name/consumers` | Create a consumer |
 | GET | `/api/streams/:name/consumers/:consumer` | Get consumer details |
+| PUT | `/api/streams/:name/consumers/:consumer` | Update a consumer (see below) |
 | DELETE | `/api/streams/:name/consumers/:consumer` | Delete a consumer |
 | POST | `/api/streams/:name/consumers/:consumer/pause` | Pause a consumer |
 | POST | `/api/streams/:name/consumers/:consumer/resume` | Resume a consumer |
 | POST | `/api/streams/:name/consumers/:consumer/next` | Browse the next messages. Non-destructive by default (messages are nak'd and stay available); pass `ack=true` to consume them. Query: `batch` (1–100). |
+
+`PUT /api/streams/:name/consumers/:consumer` accepts any of `description`,
+`filterSubject`, `maxDeliver` (`-1` = unlimited), `maxAckPending` (`-1` =
+unlimited) and `ackWait` (seconds). A field left out keeps its current value;
+nothing else about the consumer changes.
+
+When JetStream refuses an edit (changing storage, the mirror, retention to or
+from `workqueue`, an ack or deliver policy, more replicas than the cluster
+has, …) both endpoints answer `400` with `{"error": "<JetStream's reason>"}`,
+plus a `"field"` key naming the request field at fault when it can be told.
 
 ### Key-Value Store
 

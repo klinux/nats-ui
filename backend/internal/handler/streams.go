@@ -73,7 +73,7 @@ func (h *StreamsHandler) Create(c *gin.Context) {
 	}
 	audit.SetResource(c, "stream", req.Name)
 	if err := req.validate(); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondInvalid(c, err)
 		return
 	}
 
@@ -92,39 +92,6 @@ func (h *StreamsHandler) Create(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusCreated, map[string]any{
-		"config": info.Config,
-		"state":  info.State,
-	})
-}
-
-func (h *StreamsHandler) Update(c *gin.Context) {
-	var req createStreamRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
-	defer cancel()
-
-	req.Name = c.Param("name")
-	if err := req.validate(); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	stream, err := h.nc.JS().UpdateStream(ctx, req.toStreamConfig())
-	if err != nil {
-		c.JSON(jetStreamStatus(err), gin.H{"error": err.Error()})
-		return
-	}
-
-	info, err := stream.Info(ctx)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-		return
-	}
-	c.JSON(http.StatusOK, map[string]any{
 		"config": info.Config,
 		"state":  info.State,
 	})

@@ -9,6 +9,7 @@ import { lagLevel } from '../lib/lag';
 import { ConsumerDetail } from '../components/consumers/ConsumerDetail';
 import { ConsumerTable } from '../components/consumers/ConsumerTable';
 import { CreateConsumerDialog } from '../components/consumers/CreateConsumerDialog';
+import { EditConsumerDialog, type ConsumerRef } from '../components/consumers/EditConsumerDialog';
 import type { Consumer } from '../components/consumers/ConsumerDetail';
 
 function convertJetStreamConsumer(jsData: Record<string, unknown>): Consumer {
@@ -48,6 +49,8 @@ export function Consumers() {
   const [consumers, setConsumers] = useState<Consumer[]>([]);
   const [selectedConsumer, setSelectedConsumer] = useState<Consumer | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [editing, setEditing] = useState<ConsumerRef | null>(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const prevPendingRef = useRef<Map<string, number>>(new Map());
 
   const fetchConsumers = useCallback(async () => {
@@ -132,7 +135,10 @@ export function Consumers() {
         getActivityStatus={getActivityStatus}
         onSelect={setSelectedConsumer}
         onDelete={handleDeleteConsumer}
+        onEdit={(ref) => { setEditing(ref); setIsEditOpen(true); }}
       />
+
+      <EditConsumerDialog open={isEditOpen} target={editing} onOpenChange={setIsEditOpen} onSaved={fetchConsumers} />
 
       {selectedConsumer && (
         <ConsumerDetail consumer={selectedConsumer} onClose={() => setSelectedConsumer(null)}

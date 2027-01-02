@@ -134,6 +134,7 @@ func newRouter(
 		protected.GET("/streams/:name/consumers", validateName, consumersH.List)
 		protected.POST("/streams/:name/consumers", validateName, consumersH.Create)
 		protected.GET("/streams/:name/consumers/:consumer", validateName, validateConsumer, consumersH.Get)
+		protected.PUT("/streams/:name/consumers/:consumer", validateName, validateConsumer, consumersH.Update)
 		protected.DELETE("/streams/:name/consumers/:consumer", validateName, validateConsumer, consumersH.Delete)
 		protected.POST("/streams/:name/consumers/:consumer/pause", validateName, validateConsumer, consumersH.Pause)
 		protected.POST("/streams/:name/consumers/:consumer/resume", validateName, validateConsumer, consumersH.Resume)
