@@ -86,4 +86,4 @@ make build    # Production build
 - Frontend layout follows the shadcn sidebar-07 pattern.
 - All formatting utilities (formatBytes, formatUptime, etc.) live in `frontend/src/lib/format.ts`.
 - Environment variables are documented in `docs/configuration.md`.
-- Docker image is published to `klinux/nats-ui` on Docker Hub.
+- Docker image is published to `ghcr.io/klinux/nats-ui` on the GitHub Container Registry.

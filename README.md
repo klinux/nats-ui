@@ -55,8 +55,11 @@ docker run -p 8080:8080 \
   -e ADMIN_USER=admin \
   -e ADMIN_PASS=changeme \
   -e JWT_SECRET=your-secret \
-  klinux/nats-ui
+  ghcr.io/klinux/nats-ui
 ```
+
+Images are published to the GitHub Container Registry from v0.6.0 on. Older
+releases remain on Docker Hub as `klinux/nats-ui`, which receives no new tags.
 
 ### Helm (Kubernetes)
 
