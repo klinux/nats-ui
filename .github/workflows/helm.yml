@@ -82,3 +82,23 @@ jobs:
           if helm template nats-ui helm/nats-ui | grep -q 'SSE_MAX_STREAMS'; then
             echo "unset limits must not render"; exit 1
           fi
+
+      - name: Metrics on their own port, with a ServiceMonitor
+        run: |
+          out=$(helm template nats-ui helm/nats-ui \
+            --set metrics.enabled=true \
+            --set metrics.token=ci-metrics-token-0123 \
+            --set metrics.serviceMonitor.enabled=true)
+          for want in 'METRICS_ADDR: ":9090"' 'METRICS_TOKEN: "ci-metrics-token-0123"' \
+                      'kind: ServiceMonitor' 'targetPort: metrics' 'key: METRICS_TOKEN'; do
+            grep -qF "$want" <<<"$out" || { echo "missing: $want"; exit 1; }
+          done
+          if helm template nats-ui helm/nats-ui | grep -qE 'METRICS_|ServiceMonitor|name: metrics'; then
+            echo "metrics must stay off by default"; exit 1
+          fi
+          if helm template nats-ui helm/nats-ui --set metrics.enabled=true --set metrics.port=8080 >/dev/null 2>&1; then
+            echo "chart rendered metrics on the API port"; exit 1
+          fi
+          if helm template nats-ui helm/nats-ui --set metrics.serviceMonitor.enabled=true >/dev/null 2>&1; then
+            echo "chart rendered a ServiceMonitor without metrics"; exit 1
+          fi

@@ -8,6 +8,13 @@
 {{- if and $providers (eq (trim $o.allowedUsers) "*") -}}
 {{- fail "oauth2.allowedUsers is \"*\" while an OAuth2 provider is enabled, which lets any account of that provider log in. Set it to emails and/or @domain entries, e.g. \"@example.com\"." -}}
 {{- end -}}
+{{- $m := .Values.metrics -}}
+{{- if and $m.serviceMonitor.enabled (not $m.enabled) -}}
+{{- fail "metrics.serviceMonitor.enabled needs metrics.enabled: the ServiceMonitor scrapes the metrics port." -}}
+{{- end -}}
+{{- if and $m.enabled (eq (include "nats-ui.number" $m.port) (include "nats-ui.number" .Values.config.port)) -}}
+{{- fail "metrics.port must differ from config.port: metrics get a port of their own." -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -31,6 +38,9 @@ data:
   {{- end }}
   {{- with include "nats-ui.number" .Values.config.sseMaxStreamsPerUser }}
   SSE_MAX_STREAMS_PER_USER: {{ . | quote }}
+  {{- end }}
+  {{- if .Values.metrics.enabled }}
+  METRICS_ADDR: {{ printf ":%s" (include "nats-ui.number" .Values.metrics.port) | quote }}
   {{- end }}
   {{- with include "nats-ui.number" .Values.config.rateLimitRPS }}
   RATE_LIMIT_RPS: {{ . | quote }}
