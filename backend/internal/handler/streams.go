@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"nats-ui-backend/internal/audit"
 	natsclient "nats-ui-backend/internal/nats"
 )
 
@@ -70,6 +71,7 @@ func (h *StreamsHandler) Create(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	audit.SetResource(c, "stream", req.Name)
 	if err := req.validate(); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

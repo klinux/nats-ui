@@ -10,6 +10,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nats-ui-backend/internal/audit"
 	natsclient "nats-ui-backend/internal/nats"
 )
 
@@ -60,6 +61,7 @@ func (h *BenchHandler) Run(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	audit.SetResource(c, "subject", req.Subject)
 
 	if req.MsgSize > maxBenchMsgSize {
 		c.JSON(http.StatusBadRequest, gin.H{

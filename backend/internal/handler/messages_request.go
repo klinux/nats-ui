@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go"
 
+	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/middleware"
 )
 
@@ -49,6 +50,7 @@ func (h *MessagesHandler) RequestReply(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	audit.SetResource(c, "subject", req.Subject)
 	if !middleware.IsPublishSubject(req.Subject) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "subject must be a literal subject: no wildcards or spaces"})
 		return

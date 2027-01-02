@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/middleware"
 )
@@ -195,6 +196,8 @@ func (h *OAuth2Handler) Authorize(c *gin.Context) {
 
 // Callback handles the OAuth2 callback.
 func (h *OAuth2Handler) Callback(c *gin.Context) {
+	// A sign-in is a GET, so it is marked for the audit log by hand.
+	audit.Mark(c)
 	provider := c.Param("provider")
 	p, ok := h.providers[provider]
 	if !ok {
@@ -234,6 +237,8 @@ func (h *OAuth2Handler) Callback(c *gin.Context) {
 		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to get user info"})
 		return
 	}
+
+	audit.SetUser(c, email)
 
 	// Check if user is allowed
 	if !h.cfg.IsAllowedOAuth2User(email) {
