@@ -26,6 +26,7 @@ import {
   CreateBucketDialog,
   type CreateBucketFormData,
 } from '../components/objectstore/CreateBucketDialog';
+import { WriteOnly } from '../components/page/WriteOnly';
 
 export function ObjectStore() {
   const { isConnected } = useNats();
@@ -192,9 +193,11 @@ export function ObjectStore() {
         title="Object Store"
         description="Manage NATS JetStream object storage buckets and objects"
         actions={
-          <Button onClick={() => setIsCreateBucketOpen(true)}>
-            <Plus className="mr-1.5 h-4 w-4" /> Create bucket
-          </Button>
+          <WriteOnly>
+            <Button onClick={() => setIsCreateBucketOpen(true)}>
+              <Plus className="mr-1.5 h-4 w-4" /> Create bucket
+            </Button>
+          </WriteOnly>
         }
       />
 

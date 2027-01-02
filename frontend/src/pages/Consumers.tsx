@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 
+import { WriteOnly } from '../components/page/WriteOnly';
 import { PageHeader } from '../components/page/PageHeader';
 import { StatStrip } from '../components/page/StatStrip';
 import { useNats } from '../hooks/useNats';
@@ -113,7 +114,7 @@ export function Consumers() {
       <PageHeader
         title="Consumers"
         description="Monitor and manage JetStream consumers"
-        actions={<CreateConsumerDialog onCreated={fetchConsumers} />}
+        actions={<WriteOnly><CreateConsumerDialog onCreated={fetchConsumers} /></WriteOnly>}
       />
 
       <StatStrip

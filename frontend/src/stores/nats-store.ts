@@ -5,11 +5,15 @@ import { hasToken, setToken, clearToken, getMe, checkHealth } from '@/services/a
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
+/** What the session may do: a viewer sees everything and changes nothing. */
+export type Role = 'admin' | 'viewer';
+
 interface NatsState {
   connection: NatsService | null;
   status: ConnectionStatus;
   error: string | null;
   username: string | null;
+  role: Role | null;
   isConnected: boolean;
 }
 
@@ -29,6 +33,7 @@ export const useNatsStore = create<NatsState & NatsActions>((set, get) => ({
   status: 'disconnected',
   error: null,
   username: null,
+  role: null,
   isConnected: false,
 
   connect: async () => {
@@ -49,6 +54,8 @@ export const useNatsStore = create<NatsState & NatsActions>((set, get) => ({
         status: 'connected',
         error: null,
         username: me.username,
+        // Anything but an explicit admin is treated as read-only.
+        role: me.role === 'admin' || me.role === undefined ? 'admin' : 'viewer',
         isConnected: true,
       });
       if (recovering) toast.success('Reconnected to NATS');
@@ -71,6 +78,7 @@ export const useNatsStore = create<NatsState & NatsActions>((set, get) => ({
       status: 'disconnected',
       error: null,
       username: null,
+      role: null,
       isConnected: false,
     });
     toast.info('Disconnected');

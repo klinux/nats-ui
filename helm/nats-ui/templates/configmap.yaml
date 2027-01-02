@@ -8,6 +8,9 @@
 {{- if and $providers (eq (trim $o.allowedUsers) "*") -}}
 {{- fail "oauth2.allowedUsers is \"*\" while an OAuth2 provider is enabled, which lets any account of that provider log in. Set it to emails and/or @domain entries, e.g. \"@example.com\"." -}}
 {{- end -}}
+{{- if and $providers (eq (trim (default "" $o.viewerUsers)) "*") -}}
+{{- fail "oauth2.viewerUsers is \"*\" while an OAuth2 provider is enabled, which gives every account of that provider a read-only session. Set it to emails and/or @domain entries." -}}
+{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -42,6 +45,9 @@ data:
   AUDIT_SUBJECT: {{ . | quote }}
   {{- end }}
   ALLOWED_OAUTH2_USERS: {{ .Values.oauth2.allowedUsers | quote }}
+  {{- with .Values.oauth2.viewerUsers }}
+  VIEWER_OAUTH2_USERS: {{ . | quote }}
+  {{- end }}
   {{- if .Values.oauth2.keycloak.url }}
   KEYCLOAK_URL: {{ .Values.oauth2.keycloak.url | quote }}
   KEYCLOAK_REALM: {{ .Values.oauth2.keycloak.realm | quote }}

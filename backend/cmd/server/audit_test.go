@@ -33,6 +33,9 @@ func (b *syncBuffer) take(t *testing.T) []audit.Entry {
 	t.Helper()
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	if strings.Contains(b.buf.String(), "do-not-log") {
+		t.Fatal("a request body reached the audit log")
+	}
 	var out []audit.Entry
 	for _, l := range strings.Split(strings.TrimSpace(b.buf.String()), "\n") {
 		if l == "" {
@@ -98,7 +101,7 @@ func TestEveryWriteIsAuditedOnceWithUserAndRoute(t *testing.T) {
 			continue
 		}
 		e := got[0]
-		if e.User != "alice" || e.Route != rt.Path || e.Method != rt.Method || e.Status != resp.StatusCode {
+		if e.User != "alice" || e.Role != config.RoleAdmin || e.Route != rt.Path || e.Method != rt.Method || e.Status != resp.StatusCode {
 			t.Errorf("%s %s: unexpected entry %+v (status %d)", rt.Method, rt.Path, e, resp.StatusCode)
 		}
 		if strings.Contains(rt.Path, ":") && len(e.Resource) == 0 {
@@ -109,8 +112,31 @@ func TestEveryWriteIsAuditedOnceWithUserAndRoute(t *testing.T) {
 	if checked < 20 {
 		t.Fatalf("only %d write routes checked; the route walk is broken", checked)
 	}
-	if strings.Contains(out.buf.String(), "do-not-log") {
-		t.Fatal("a request body reached the audit log")
+}
+
+func TestRefusedViewerWriteIsAudited(t *testing.T) {
+	var out syncBuffer
+	srv, auth, _ := testServerAudited(t, func(*config.Config) {}, audit.New(&out, nil, ""))
+	token, err := auth.GenerateSessionToken("viewer@example.com", config.RoleViewer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodDelete, srv.URL+"/api/streams/ORDERS", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out.settle()
+	got := out.take(t)
+	if resp.StatusCode != http.StatusForbidden || len(got) != 1 || got[0].Status != resp.StatusCode ||
+		got[0].User != "viewer@example.com" || got[0].Role != config.RoleViewer ||
+		got[0].Resource["stream"] != "ORDERS" {
+		t.Fatalf("viewer write returned %d with entries %+v", resp.StatusCode, got)
 	}
 }
 

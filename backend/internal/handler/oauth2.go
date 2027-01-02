@@ -241,14 +241,15 @@ func (h *OAuth2Handler) Callback(c *gin.Context) {
 	audit.SetUser(c, email)
 
 	// Check if user is allowed
-	if !h.cfg.IsAllowedOAuth2User(email) {
-		log.Printf("oauth2: %s login refused for %q: not in ALLOWED_OAUTH2_USERS", provider, email)
+	role, allowed := h.cfg.OAuth2Role(email)
+	if !allowed {
+		log.Printf("oauth2: %s login refused for %q: not in ALLOWED_OAUTH2_USERS or VIEWER_OAUTH2_USERS", provider, email)
 		c.JSON(http.StatusForbidden, gin.H{"error": "user not authorized"})
 		return
 	}
 
 	// Generate JWT
-	token, err := h.auth.GenerateToken(email)
+	token, err := h.auth.GenerateSessionToken(email, role)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
 		return

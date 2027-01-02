@@ -13,6 +13,7 @@ import { Label } from '../components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
 import { runBenchmark, type BenchRequest, type BenchResult } from '../services/api-client-extended';
 import { formatBytes } from '../lib/format';
+import { WriteOnly } from '../components/page/WriteOnly';
 
 interface HistoryEntry {
   id: number;
@@ -156,10 +157,12 @@ function BenchmarkForm({
             />
           </div>
         </div>
-        <Button onClick={onRun} disabled={running} className="w-full">
-          <Play className="mr-2 h-4 w-4" />
-          {running ? 'Running...' : 'Run benchmark'}
-        </Button>
+        <WriteOnly>
+          <Button onClick={onRun} disabled={running} className="w-full">
+            <Play className="mr-2 h-4 w-4" />
+            {running ? 'Running...' : 'Run benchmark'}
+          </Button>
+        </WriteOnly>
       </Panel>
     </Section>
   );
