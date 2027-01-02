@@ -6,6 +6,7 @@
  */
 
 import { openEventStream } from './event-stream';
+import { BENCH_TIMEOUT_MS, timedFetch } from './http';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -19,7 +20,7 @@ export async function fetchHealthCheck(): Promise<unknown> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}/api/server/healthz`, { headers });
+  const response = await timedFetch(`${API_BASE}/api/server/healthz`, { headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
     throw new Error(body.error || `HTTP ${response.status}`);
@@ -33,7 +34,7 @@ export async function sealStream(name: string): Promise<void> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}/api/streams/${encodeURIComponent(name)}/seal`, {
+  const response = await timedFetch(`${API_BASE}/api/streams/${encodeURIComponent(name)}/seal`, {
     method: 'POST',
     headers,
   });
@@ -71,7 +72,7 @@ export async function fetchNextMessages(
   const query = new URLSearchParams({ batch: String(batch) });
   if (ack) query.set('ack', 'true');
   const url = `${API_BASE}/api/streams/${encodeURIComponent(stream)}/consumers/${encodeURIComponent(consumer)}/next?${query}`;
-  const response = await fetch(url, { method: 'POST', headers });
+  const response = await timedFetch(url, { method: 'POST', headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
     throw new Error(body.error || `HTTP ${response.status}`);
@@ -128,11 +129,11 @@ export async function runBenchmark(req: BenchRequest): Promise<BenchResult> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}/api/bench`, {
+  const response = await timedFetch(`${API_BASE}/api/bench`, {
     method: 'POST',
     headers,
     body: JSON.stringify(req),
-  });
+  }, BENCH_TIMEOUT_MS);
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
     throw new Error(body.error || `HTTP ${response.status}`);
