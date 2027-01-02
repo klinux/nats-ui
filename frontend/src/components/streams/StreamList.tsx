@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Eraser, Eye, GitBranch, Info, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { Download, Eraser, Eye, GitBranch, Info, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -27,13 +27,14 @@ interface StreamListProps {
   onPurgeStream: (name: string, subject?: string) => Promise<void>;
   onDeleteStream: (name: string) => Promise<void>;
   onExportStream: (stream: StreamInfo) => void;
+  onEditStream: (stream: StreamInfo) => void;
 }
 
 const COLUMNS = ['Name', 'Subjects', 'Messages', 'Size', 'Consumers', 'Storage', 'Created'];
 
 export function StreamList({
   streams, loading, onCreateOpen, onSelectStream,
-  onViewMessages, onPurgeStream, onDeleteStream, onExportStream,
+  onViewMessages, onPurgeStream, onDeleteStream, onExportStream, onEditStream,
 }: StreamListProps) {
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [toPurge, setToPurge] = useState<string | null>(null);
@@ -107,6 +108,9 @@ export function StreamList({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => onEditStream(stream)}>
+                            <Pencil className="h-4 w-4" />Edit stream…
+                          </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => onExportStream(stream)}>
                             <Download className="h-4 w-4" />Export config
                           </DropdownMenuItem>
