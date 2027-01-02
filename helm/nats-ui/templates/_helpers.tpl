@@ -69,14 +69,14 @@ Secret name
 {{- end }}
 
 {{/*
-A numeric setting as an env value, or "" when unset. Accepts a string ("0")
-or a number (0, 104857600), which Helm hands over as float64: a plain
-toString would print 1.048576e+08, and `with` would drop a 0.
+Keep strings as written. JSON number formatting preserves fractional rates
+and writes ordinary byte counts like 104857600 without scientific notation.
+The string "0" must survive the caller's `with` check.
 */}}
 {{- define "nats-ui.number" -}}
 {{- if kindIs "string" . -}}
 {{- . -}}
 {{- else if or (kindIs "float64" .) (kindIs "int" .) (kindIs "int64" .) -}}
-{{- int64 . | toString -}}
+{{- mustToJson . -}}
 {{- end -}}
 {{- end }}

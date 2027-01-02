@@ -73,10 +73,12 @@ jobs:
           for want in 'SSE_MAX_STREAMS: "0"' 'SSE_MAX_STREAMS_PER_USER: "5"' 'RATE_LIMIT_RPS: "50"'; do
             grep -qF "$want" <<<"$out" || { echo "missing: $want"; exit 1; }
           done
-          # Numbers from a values file arrive as float64.
-          helm template nats-ui helm/nats-ui \
-            -f <(printf 'config:\n  maxUploadSize: 104857600\n') \
-            | grep -qF 'MAX_UPLOAD_SIZE: "104857600"' || { echo "large number mangled"; exit 1; }
+          # Values files can contain both large byte counts and fractional rates.
+          out=$(helm template nats-ui helm/nats-ui \
+            -f <(printf 'config:\n  maxUploadSize: 104857600\n  rateLimitRPS: 0.5\n'))
+          for want in 'MAX_UPLOAD_SIZE: "104857600"' 'RATE_LIMIT_RPS: "0.5"'; do
+            grep -qF "$want" <<<"$out" || { echo "missing: $want"; exit 1; }
+          done
           if helm template nats-ui helm/nats-ui | grep -q 'SSE_MAX_STREAMS'; then
             echo "unset limits must not render"; exit 1
           fi
