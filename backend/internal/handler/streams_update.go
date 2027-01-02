@@ -31,7 +31,7 @@ func (h *StreamsHandler) Update(c *gin.Context) {
 	}
 	req := createStreamRequest{Name: c.Param("name"), streamSettings: settings}
 	if err := req.validate(); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondInvalid(c, err)
 		return
 	}
 

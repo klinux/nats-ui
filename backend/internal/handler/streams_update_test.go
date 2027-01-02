@@ -135,3 +135,34 @@ func testContext(t *testing.T) context.Context {
 	t.Cleanup(cancel)
 	return ctx
 }
+
+// JetStream encodes "unlimited" as -1, and a stream made with the CLI's
+// defaults has -1 max msgs and max bytes. Editing one must keep them so.
+func TestUpdateStreamKeepsUnlimitedLimits(t *testing.T) {
+	r, js := updateRouter(t)
+	w := putJSON(t, r, "/streams/ORDERS", editForm(map[string]any{"maxMsgs": -1, "maxBytes": -1, "description": "x"}))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", w.Code, w.Body.String())
+	}
+	if cfg := streamConfig(t, js, "ORDERS"); cfg.MaxMsgs != -1 || cfg.MaxBytes != -1 {
+		t.Errorf("limits = %d msgs, %d bytes; want -1, -1", cfg.MaxMsgs, cfg.MaxBytes)
+	}
+}
+
+func TestStreamLimitsBelowUnlimitedAreRejected(t *testing.T) {
+	r, _ := updateRouter(t)
+	for field, body := range map[string]map[string]any{
+		"maxMsgs":  editForm(map[string]any{"maxMsgs": -2}),
+		"maxBytes": editForm(map[string]any{"maxBytes": -5}),
+		"maxAge":   editForm(map[string]any{"maxAge": -1}),
+	} {
+		w := putJSON(t, r, "/streams/ORDERS", body)
+		var resp map[string]string
+		if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+			t.Fatalf("%s: decoding %q: %v", field, w.Body.String(), err)
+		}
+		if w.Code != http.StatusBadRequest || resp["field"] != field {
+			t.Errorf("%s: status %d, field %q; want 400, %q (%s)", field, w.Code, resp["field"], field, resp["error"])
+		}
+	}
+}

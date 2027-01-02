@@ -3,9 +3,11 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
 
 	"nats-ui-backend/internal/middleware"
@@ -54,6 +56,9 @@ func (req *createStreamRequest) validate() error {
 	if !isStreamName(req.Name) {
 		return errors.New(streamNameRule)
 	}
+	if err := req.validateLimits(); err != nil {
+		return err
+	}
 
 	subjects := req.Subjects[:0]
 	for _, s := range req.Subjects {
@@ -86,6 +91,36 @@ func (req *createStreamRequest) validate() error {
 
 	if len(req.Subjects) == 0 && len(req.Sources) == 0 {
 		return errors.New("a stream needs at least one subject, a mirror, or a source")
+	}
+	return nil
+}
+
+// fieldError is a validation failure the client can pin on one field.
+type fieldError struct{ field, msg string }
+
+func (e *fieldError) Error() string { return e.msg }
+
+// respondInvalid answers a failed validation with 400, naming the field when
+// the failure belongs to one.
+func respondInvalid(c *gin.Context, err error) {
+	body := gin.H{"error": err.Error()}
+	var fe *fieldError
+	if errors.As(err, &fe) {
+		body["field"] = fe.field
+	}
+	c.JSON(http.StatusBadRequest, body)
+}
+
+// validateLimits accepts JetStream's encoding: -1 is unlimited for max msgs
+// and max bytes, and 0 is forever for max age.
+func (req *createStreamRequest) validateLimits() error {
+	switch {
+	case req.MaxMsgs < -1:
+		return &fieldError{"maxMsgs", "max messages must be -1 (unlimited) or more"}
+	case req.MaxBytes < -1:
+		return &fieldError{"maxBytes", "max bytes must be -1 (unlimited) or more"}
+	case req.MaxAge < 0:
+		return &fieldError{"maxAge", "max age must be 0 (forever) or more seconds"}
 	}
 	return nil
 }

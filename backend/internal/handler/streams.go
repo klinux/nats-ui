@@ -71,7 +71,7 @@ func (h *StreamsHandler) Create(c *gin.Context) {
 		return
 	}
 	if err := req.validate(); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondInvalid(c, err)
 		return
 	}
 
