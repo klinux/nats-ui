@@ -17,10 +17,31 @@ import (
 )
 
 type AuthHandler struct {
-	cfg   *config.Config
-	auth  *middleware.AuthMiddleware
-	hash  []byte
-	guard *middleware.LoginGuard
+	cfg      *config.Config
+	auth     *middleware.AuthMiddleware
+	hash     []byte
+	guard    *middleware.LoginGuard
+	observer LoginObserver
+}
+
+// LoginObserver is told of refused password logins, e.g. for metrics.
+type LoginObserver interface {
+	LoginFailed()
+	LoginLockedOut()
+}
+
+// noLoginObserver is used when nobody is watching.
+type noLoginObserver struct{}
+
+func (noLoginObserver) LoginFailed()    {}
+func (noLoginObserver) LoginLockedOut() {}
+
+// WithLoginObserver reports refused logins to o.
+func (h *AuthHandler) WithLoginObserver(o LoginObserver) *AuthHandler {
+	if o != nil {
+		h.observer = o
+	}
+	return h
 }
 
 func NewAuthHandler(cfg *config.Config, auth *middleware.AuthMiddleware) *AuthHandler {
@@ -31,10 +52,11 @@ func NewAuthHandler(cfg *config.Config, auth *middleware.AuthMiddleware) *AuthHa
 		log.Printf("auth: hashing ADMIN_PASS failed, password login is disabled: %v", err)
 	}
 	return &AuthHandler{
-		cfg:   cfg,
-		auth:  auth,
-		hash:  hash,
-		guard: middleware.NewLoginGuard(middleware.DefaultLoginGuardConfig),
+		cfg:      cfg,
+		auth:     auth,
+		hash:     hash,
+		guard:    middleware.NewLoginGuard(middleware.DefaultLoginGuardConfig),
+		observer: noLoginObserver{},
 	}
 }
 
@@ -52,6 +74,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	ip := c.ClientIP()
 	if retry, blocked := h.guard.Blocked(ip, req.Username); blocked {
+		h.observer.LoginLockedOut()
 		refuseLockedOut(c, retry)
 		return
 	}
@@ -62,6 +85,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	passOK := h.hash != nil && bcrypt.CompareHashAndPassword(h.hash, []byte(req.Password)) == nil
 	if !userOK || !passOK {
 		h.guard.Fail(ip, req.Username)
+		h.observer.LoginFailed()
 		log.Printf("auth: failed login attempt for user %q from %s", req.Username, ip)
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
 		return

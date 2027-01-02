@@ -104,3 +104,26 @@ func TestSameUsername(t *testing.T) {
 		}
 	}
 }
+
+type loginCounts struct{ failed, lockedOut int }
+
+func (l *loginCounts) LoginFailed()    { l.failed++ }
+func (l *loginCounts) LoginLockedOut() { l.lockedOut++ }
+
+func TestLoginReportsFailuresAndLockouts(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cfg := &config.Config{JWTSecret: "login-test-secret", AdminUser: "admin", AdminPass: "correct-horse"}
+	counts := &loginCounts{}
+	h := NewAuthHandler(cfg, middleware.NewAuthMiddleware(cfg.JWTSecret)).WithLoginObserver(counts)
+	h.guard = middleware.NewLoginGuard(middleware.LoginGuardConfig{PerIP: 2, PerUser: 50, Window: time.Minute, Capacity: 100})
+	r := gin.New()
+	r.POST("/api/auth/login", h.Login)
+
+	login(r, "admin", "guess")
+	login(r, "nobody", "guess")
+	login(r, "admin", "correct-horse") // locked out by now
+
+	if counts.failed != 2 || counts.lockedOut != 1 {
+		t.Fatalf("failed=%d lockedOut=%d, want 2 and 1", counts.failed, counts.lockedOut)
+	}
+}

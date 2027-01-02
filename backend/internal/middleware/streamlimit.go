@@ -18,6 +18,14 @@ type StreamLimits struct {
 	// PerUser caps streams for one authenticated user, so a single session
 	// (or a leaked ticket) cannot take the whole budget.
 	PerUser int
+	// Observer, when set, is told of every stream that opens and closes.
+	Observer StreamObserver
+}
+
+// StreamObserver follows the number of open streams, e.g. for a gauge.
+type StreamObserver interface {
+	StreamOpened()
+	StreamClosed()
 }
 
 // streamRetryAfter is the Retry-After, in seconds, sent with a refusal. The
@@ -67,6 +75,10 @@ func LimitStreams(limits StreamLimits) gin.HandlerFunc {
 			return
 		}
 		defer release(user)
+		if obs := limits.Observer; obs != nil {
+			obs.StreamOpened()
+			defer obs.StreamClosed()
+		}
 		c.Next()
 	}
 }
