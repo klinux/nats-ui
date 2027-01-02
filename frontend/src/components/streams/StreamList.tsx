@@ -17,6 +17,7 @@ import { TablePanel } from '../page/TablePanel';
 import { formatBytes } from '../../lib/format';
 import { streamColor } from '@/lib/stream-color';
 import type { StreamInfo } from './types';
+import { WriteOnly } from '../page/WriteOnly';
 
 interface StreamListProps {
   streams: StreamInfo[];
@@ -48,7 +49,7 @@ export function StreamList({
           icon={GitBranch}
           title="No streams yet"
           description="A stream stores the messages published on its subjects."
-          action={<Button size="sm" onClick={onCreateOpen}><Plus className="mr-1.5 h-4 w-4" />Create stream</Button>}
+          action={<WriteOnly><Button size="sm" onClick={onCreateOpen}><Plus className="mr-1.5 h-4 w-4" />Create stream</Button></WriteOnly>}
         />
       </TablePanel>
     );
@@ -110,13 +111,19 @@ export function StreamList({
                           <DropdownMenuItem onSelect={() => onExportStream(stream)}>
                             <Download className="h-4 w-4" />Export config
                           </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setToPurge(stream.name)}>
-                            <Eraser className="h-4 w-4" />Purge messages…
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(stream.name)}>
-                            <Trash2 className="h-4 w-4" />Delete stream…
-                          </DropdownMenuItem>
+                          <WriteOnly>
+                            <DropdownMenuItem onSelect={() => setToPurge(stream.name)}>
+                              <Eraser className="h-4 w-4" />Purge messages…
+                            </DropdownMenuItem>
+                          </WriteOnly>
+                          <WriteOnly>
+                            <DropdownMenuSeparator />
+                          </WriteOnly>
+                          <WriteOnly>
+                            <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(stream.name)}>
+                              <Trash2 className="h-4 w-4" />Delete stream…
+                            </DropdownMenuItem>
+                          </WriteOnly>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>

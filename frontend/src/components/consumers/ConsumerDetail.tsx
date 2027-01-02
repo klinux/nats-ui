@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { pauseConsumer, resumeConsumer } from '../../services/api-client';
 import { fetchNextMessages, type PulledMessage } from '../../services/api-client-extended';
 import { lagBadgeVariant, lagDotClass, lagLabel as describeLag } from '../../lib/lag';
+import { WriteOnly } from '../page/WriteOnly';
 
 export interface Consumer {
   name: string;
@@ -118,31 +119,35 @@ export function ConsumerDetail({ consumer, onClose, onRefresh, getActivityStatus
           <ConfigAndTimestamps consumer={consumer} activity={activity} />
 
           {/* Pull Messages */}
-          <PullMessagesSection
-            batchSize={batchSize}
-            onBatchSizeChange={setBatchSize}
-            onPull={handlePull}
-            pulling={pulling}
-            messages={pulledMessages}
-            ack={ackOnPull}
-            onAckChange={setAckOnPull}
-          />
+          <WriteOnly>
+            <PullMessagesSection
+              batchSize={batchSize}
+              onBatchSizeChange={setBatchSize}
+              onPull={handlePull}
+              pulling={pulling}
+              messages={pulledMessages}
+              ack={ackOnPull}
+              onAckChange={setAckOnPull}
+            />
+          </WriteOnly>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-3 border-t p-4">
-          {consumer.paused ? (
-            <Button onClick={handleResume} disabled={loading} size="sm">
-              <Play className="mr-2 h-4 w-4" />
-              Resume Consumer
-            </Button>
-          ) : (
-            <Button onClick={handlePause} disabled={loading} variant="secondary" size="sm">
-              <Pause className="mr-2 h-4 w-4" />
-              Pause Consumer
-            </Button>
-          )}
-        </div>
+        <WriteOnly>
+          <div className="flex items-center gap-3 border-t p-4">
+            {consumer.paused ? (
+              <Button onClick={handleResume} disabled={loading} size="sm">
+                <Play className="mr-2 h-4 w-4" />
+                Resume Consumer
+              </Button>
+            ) : (
+              <Button onClick={handlePause} disabled={loading} variant="secondary" size="sm">
+                <Pause className="mr-2 h-4 w-4" />
+                Pause Consumer
+              </Button>
+            )}
+          </div>
+        </WriteOnly>
       </SheetContent>
     </Sheet>
   );

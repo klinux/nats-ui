@@ -10,6 +10,7 @@ import {
 } from '../ui/dropdown-menu';
 import { Panel } from '../page/Panel';
 import { Section } from '../page/Section';
+import { WriteOnly } from '../page/WriteOnly';
 
 interface BucketListProps {
   buckets: string[];
@@ -38,18 +39,20 @@ export function BucketList({ buckets, onDeleteBucket, onWatch }: BucketListProps
                     <Eye className="mr-1.5 h-3.5 w-3.5" /> Watch
                   </Button>
                 )}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${bucket}`}>
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(bucket)}>
-                      <Trash2 className="h-4 w-4" />Delete bucket…
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <WriteOnly>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${bucket}`}>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(bucket)}>
+                        <Trash2 className="h-4 w-4" />Delete bucket…
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </WriteOnly>
               </div>
             </li>
           ))}

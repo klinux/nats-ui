@@ -13,6 +13,7 @@ import { formatBytes } from '../../lib/format';
 import { formatDuration, type StreamInfo } from './types';
 import { sealStream } from '../../services/api-client-extended';
 import { toast } from 'sonner';
+import { WriteOnly } from '../page/WriteOnly';
 
 interface StreamDetailProps {
   stream: StreamInfo | null;
@@ -90,19 +91,21 @@ export function StreamDetail({ stream, onClose, onRefresh }: StreamDetailProps) 
 
           {/* Seal action */}
           {!stream.sealed && (
-            <div className="flex items-center gap-3 border-t pt-4">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setSealConfirmOpen(true)}
-              >
-                <Lock className="mr-2 h-4 w-4" />
-                Seal stream
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                Sealing prevents further writes to this stream
-              </span>
-            </div>
+            <WriteOnly>
+              <div className="flex items-center gap-3 border-t pt-4">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSealConfirmOpen(true)}
+                >
+                  <Lock className="mr-2 h-4 w-4" />
+                  Seal stream
+                </Button>
+                <span className="text-xs text-muted-foreground">
+                  Sealing prevents further writes to this stream
+                </span>
+              </div>
+            </WriteOnly>
           )}
         </div>
       </DialogContent>
