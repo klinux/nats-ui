@@ -76,7 +76,7 @@ jobs:
             ## Docker
 
             ```bash
-            docker pull klinux/nats-ui:${{ steps.version.outputs.version }}
+            docker pull ghcr.io/klinux/nats-ui:${{ steps.version.outputs.version }}
             ```
 
             ## Helm
