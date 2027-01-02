@@ -3,10 +3,11 @@ package middleware
 import (
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+
+	"nats-ui-backend/internal/config"
 )
 
 type AuthMiddleware struct {
@@ -17,14 +18,9 @@ func NewAuthMiddleware(secret string) *AuthMiddleware {
 	return &AuthMiddleware{secret: []byte(secret)}
 }
 
+// GenerateToken issues an admin session token for username.
 func (a *AuthMiddleware) GenerateToken(username string) (string, error) {
-	claims := jwt.MapClaims{
-		"sub": username,
-		"iat": time.Now().Unix(),
-		"exp": time.Now().Add(24 * time.Hour).Unix(),
-	}
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(a.secret)
+	return a.GenerateSessionToken(username, config.RoleAdmin)
 }
 
 func (a *AuthMiddleware) RequireAuth() gin.HandlerFunc {
@@ -57,6 +53,7 @@ func (a *AuthMiddleware) RequireAuth() gin.HandlerFunc {
 		}
 
 		c.Set("user", claims["sub"])
+		c.Set("role", roleOf(claims))
 		c.Next()
 	}
 }

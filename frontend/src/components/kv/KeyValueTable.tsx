@@ -18,6 +18,7 @@ import { Section } from '../page/Section';
 import { TablePanel } from '../page/TablePanel';
 
 import type { KVEntry } from './types';
+import { WriteOnly } from '../page/WriteOnly';
 
 interface KeyValueTableProps {
   entries: KVEntry[];
@@ -136,22 +137,26 @@ export function KeyValueTable({
                     <TableCell className="text-muted-foreground">{entry.updated.toLocaleDateString()}</TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-0.5">
-                        <Button variant="ghost" size="icon" className="size-8" onClick={() => onEdit(entry)}
-                          aria-label={`Edit ${entry.key}`} title="Edit">
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${entry.key}`}>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(entry)}>
-                              <Trash2 className="h-4 w-4" />Delete key…
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <WriteOnly>
+                          <Button variant="ghost" size="icon" className="size-8" onClick={() => onEdit(entry)}
+                            aria-label={`Edit ${entry.key}`} title="Edit">
+                            <Edit3 className="h-4 w-4" />
+                          </Button>
+                        </WriteOnly>
+                        <WriteOnly>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${entry.key}`}>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(entry)}>
+                                <Trash2 className="h-4 w-4" />Delete key…
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </WriteOnly>
                       </div>
                     </TableCell>
                   </TableRow>

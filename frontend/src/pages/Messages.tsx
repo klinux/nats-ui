@@ -15,6 +15,7 @@ import { MessageList } from '../components/messages/MessageList';
 import { PublishForm } from '../components/messages/PublishForm';
 import { RequestReplyPanel } from '../components/messages/RequestReplyPanel';
 import { AddTopicDialog } from '../components/messages/AddTopicDialog';
+import { WriteOnly } from '../components/page/WriteOnly';
 
 export function Messages() {
   const { connection, isConnected } = useNats();
@@ -106,26 +107,34 @@ export function Messages() {
               <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-shrink-0">
                 <TabsList className="h-8">
                   <TabsTrigger value="messages" className="text-xs h-7">Messages</TabsTrigger>
-                  <TabsTrigger value="publish" className="text-xs h-7">Publish</TabsTrigger>
-                  <TabsTrigger value="request" className="text-xs h-7">Request-reply</TabsTrigger>
+                  <WriteOnly>
+                    <TabsTrigger value="publish" className="text-xs h-7">Publish</TabsTrigger>
+                  </WriteOnly>
+                  <WriteOnly>
+                    <TabsTrigger value="request" className="text-xs h-7">Request-reply</TabsTrigger>
+                  </WriteOnly>
                 </TabsList>
 
-                <TabsContent value="publish" className="mt-3">
-                  <PublishForm
-                    topic={selectedTopic}
-                    connection={connection}
-                    isExpanded={publishExpanded}
-                    onToggle={setPublishExpanded}
-                  />
-                </TabsContent>
+                <WriteOnly>
+                  <TabsContent value="publish" className="mt-3">
+                    <PublishForm
+                      topic={selectedTopic}
+                      connection={connection}
+                      isExpanded={publishExpanded}
+                      onToggle={setPublishExpanded}
+                    />
+                  </TabsContent>
+                </WriteOnly>
 
-                <TabsContent value="request" className="mt-3">
-                  <RequestReplyPanel
-                    topic={selectedTopic}
-                    isExpanded={requestExpanded}
-                    onToggle={setRequestExpanded}
-                  />
-                </TabsContent>
+                <WriteOnly>
+                  <TabsContent value="request" className="mt-3">
+                    <RequestReplyPanel
+                      topic={selectedTopic}
+                      isExpanded={requestExpanded}
+                      onToggle={setRequestExpanded}
+                    />
+                  </TabsContent>
+                </WriteOnly>
 
                 <TabsContent value="messages" className="mt-3 flex-1 flex flex-col min-h-0">
                   <MessageList
