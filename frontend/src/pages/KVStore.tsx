@@ -127,6 +127,15 @@ export function KVStore() {
     }
   }, [connection, isEditMode, selectedEntry, currentBucket, buckets, fetchKVData]);
 
+  // Restoring is a plain put of the old value, so it becomes a new revision.
+  // Errors are rethrown for the history sheet to show next to the action.
+  const handleRestore = useCallback(async (entry: KVEntry, value: string) => {
+    if (!connection) throw new Error('Not connected to NATS server');
+    await connection.jetstream.putKVValue(entry.bucket, entry.key, value);
+    toast.success(`Restored an earlier value of ${entry.key}`);
+    await fetchKVData();
+  }, [connection, fetchKVData]);
+
   const handleEdit = useCallback((entry: KVEntry) => {
     setSelectedEntry(entry);
     setIsEditMode(true);
@@ -225,6 +234,7 @@ export function KVStore() {
         onBucketFilterChange={setSelectedBucket}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        onRestore={handleRestore}
       />
     </>
   );
