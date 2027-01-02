@@ -47,6 +47,11 @@ spec:
             - name: http
               containerPort: {{ .Values.config.port | int }}
               protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: metrics
+              containerPort: {{ include "nats-ui.number" .Values.metrics.port }}
+              protocol: TCP
+            {{- end }}
           envFrom:
             - configMapRef:
                 name: {{ include "nats-ui.fullname" . }}

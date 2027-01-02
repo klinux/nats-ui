@@ -71,6 +71,25 @@ oauth2:
   # in both, so a domain can be read-only while a few of its people administer.
   viewerUsers: ""
 
+# Prometheus metrics (see docs/configuration.md, Observability)
+metrics:
+  # Serve /metrics on a port of its own (METRICS_ADDR), apart from the public
+  # API, and add it to the container and the Service.
+  enabled: false
+  port: 9090
+  # Optional bearer token for /metrics (METRICS_TOKEN), at least 16 characters.
+  # Kept in the chart's Secret. With existingSecret, put METRICS_TOKEN there
+  # and set tokenInExistingSecret so the ServiceMonitor sends it.
+  token: ""
+  tokenInExistingSecret: false
+  # Requires the Prometheus Operator CRDs.
+  serviceMonitor:
+    enabled: false
+    interval: 30s
+    scrapeTimeout: ""
+    # Extra labels, e.g. the release label your Prometheus selects on.
+    labels: {}
+
 # Use an existing secret instead of creating one
 # The secret must contain all sensitive keys (see secret.yaml for the full list)
 existingSecret: ""

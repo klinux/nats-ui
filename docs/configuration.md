@@ -27,6 +27,7 @@ NATS UI is configured entirely through environment variables. No config files ar
   - [Docker Standalone](#docker-standalone)
   - [Helm / Kubernetes](#helm--kubernetes)
 - [Hardening](#hardening)
+  - [Metrics](#metrics)
 - [API Reference](#api-reference)
 - [Environment Variables Reference](#environment-variables-reference)
 
@@ -106,6 +107,7 @@ Manage NATS KV buckets and their entries.
 - **Get** a key's value with revision number and creation timestamp
 - **Put** (create or update) a key's value
 - **Delete** a specific key
+- **History** of a key: every revision the bucket keeps (up to its history depth), with puts, deletes and purges. Compare an older value with the current one and restore it, which writes it again as a new revision; the history itself is never rewritten.
 
 ### Messages
 
@@ -233,6 +235,8 @@ expiry never interferes with reconnects.
 | `RATE_LIMIT_RPS` | `20` | Per-IP request rate (burst is 2×). |
 | `CORS_ORIGINS` | `*` | Comma-separated allowed origins. Credentials are only allowed when this is not `*`. |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | Permit the default `JWT_SECRET`/`ADMIN_PASS`, and `ALLOWED_OAUTH2_USERS=*` with an OAuth2 provider, in production. Development only. |
+| `METRICS_ADDR` | _(empty)_ | `host:port` for a separate listener that serves only `/metrics`. Empty means no listener. |
+| `METRICS_TOKEN` | _(empty)_ | Bearer token `/metrics` requires, at least 16 characters. Alone, it serves `/metrics` on the API port. |
 | `AUDIT_SUBJECT` | _(empty)_ | NATS subject every audit entry is also published to. Must be a literal subject. |
 
 ### Trusted proxies
@@ -338,6 +342,62 @@ sessions:
 
 ```bash
 kubectl get secret nats-ui -o jsonpath='{.data.ADMIN_PASS}' | base64 -d
+```
+
+### Metrics
+
+The backend keeps Prometheus metrics in the text exposition format. What the
+two variables set decides where `/metrics` is served. It is never served
+on the API port without a token:
+
+| `METRICS_ADDR` | `METRICS_TOKEN` | `/metrics` |
+|----------------|-----------------|------------|
+| empty | empty | Not served (default) |
+| `:9090` | empty | On port 9090 only, unauthenticated: keep that port off the public network |
+| `:9090` | set | On port 9090 only, with `Authorization: Bearer <token>` |
+| empty | set | On the API port, with `Authorization: Bearer <token>` |
+
+The metrics listener serves nothing else: `/api/...` on it is a `404`. The
+server refuses to start if `METRICS_TOKEN` is shorter than 16 characters, if
+`METRICS_ADDR` is not a `host:port`, or if it uses the same port as `PORT`.
+
+| Metric | Type | Labels |
+|--------|------|--------|
+| `nats_ui_http_requests_total` | counter | `method`, `route`, `code` |
+| `nats_ui_http_request_duration_seconds` | histogram | `method`, `route` |
+| `nats_ui_sse_streams_open` | gauge | — |
+| `nats_ui_login_failures_total` | counter | — |
+| `nats_ui_login_lockouts_total` | counter | — |
+| `nats_ui_nats_connected` | gauge | — (`1` connected, `0` not) |
+
+`route` is the route template, such as `/api/streams/:name`, never the
+requested path, and `unmatched` for requests no route matched, so stream
+and bucket names do not become labels. Methods outside the standard HTTP set
+are reported as `OTHER`. `nats_ui_login_failures_total` counts wrong
+credentials; `nats_ui_login_lockouts_total` counts attempts refused by the
+[login lockout](#login-lockout).
+
+```bash
+curl -H "Authorization: Bearer $METRICS_TOKEN" http://localhost:9090/metrics
+```
+
+In Helm, `metrics.enabled=true` sets `METRICS_ADDR` to `:<metrics.port>` and
+adds a `metrics` port to the container and the Service. `metrics.token` goes
+to the Secret. With `existingSecret`, put `METRICS_TOKEN` in it and set
+`metrics.tokenInExistingSecret=true`.
+`metrics.serviceMonitor.enabled=true` adds a Prometheus Operator
+`ServiceMonitor`, which sends the token as a Bearer when one is configured:
+
+```yaml
+metrics:
+  enabled: true
+  port: 9090
+  token: a-long-random-scrape-token
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    labels:
+      release: prometheus
 ```
 
 ---
@@ -713,6 +773,7 @@ plus a `"field"` key naming the request field at fault when it can be told.
 | DELETE | `/api/kv/:bucket` | Delete a bucket |
 | GET | `/api/kv/:bucket/keys` | List keys in a bucket |
 | GET | `/api/kv/:bucket/keys/:key` | Get key value |
+| GET | `/api/kv/:bucket/keys/:key/history` | Revisions of a key, newest first: `[{value, revision, operation, created}]`, where `operation` is `PUT`, `DEL` or `PURGE`. `404` for an unknown bucket or key, `400` for a key outside the KV key rule. |
 | PUT | `/api/kv/:bucket/keys/:key` | Set key value |
 | DELETE | `/api/kv/:bucket/keys/:key` | Delete a key |
 | GET | `/api/kv/:bucket/watch` | Watch key changes over SSE (ticket auth; query: `key`) |
@@ -749,6 +810,8 @@ plus a `"field"` key naming the request field at fault when it can be told.
 | `ALLOW_INSECURE_DEFAULTS` | `false` | No | Allow default secrets in production |
 | `ALLOWED_OAUTH2_USERS` | `*` | With OAuth2 | Emails and `@domain` entries allowed to log in as admin; `*` is refused in production while a provider is enabled |
 | `VIEWER_OAUTH2_USERS` | _(empty)_ | No | Emails and `@domain` entries allowed to log in read-only |
+| `METRICS_ADDR` | _(empty)_ | No | Separate `host:port` for `/metrics` |
+| `METRICS_TOKEN` | _(empty)_ | No | Bearer token for `/metrics`, at least 16 characters |
 | `AUDIT_SUBJECT` | _(empty)_ | No | Also publish audit entries to this NATS subject |
 | `GOOGLE_CLIENT_ID` | _(empty)_ | No | Google OAuth2 |
 | `GOOGLE_CLIENT_SECRET` | _(empty)_ | No | Google OAuth2 |

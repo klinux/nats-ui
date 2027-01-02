@@ -61,10 +61,10 @@ func TestCORSOriginsList(t *testing.T) {
 
 func TestIsAllowedOAuth2User(t *testing.T) {
 	tests := []struct {
-		name           string
-		allowedUsers   string
-		email          string
-		want           bool
+		name         string
+		allowedUsers string
+		email        string
+		want         bool
 	}{
 		{
 			name:         "wildcard allows everyone",

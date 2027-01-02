@@ -1,0 +1,30 @@
+{{- $m := .Values.metrics -}}
+{{- if and $m.enabled $m.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "nats-ui.fullname" . }}
+  labels:
+    {{- include "nats-ui.labels" . | nindent 4 }}
+    {{- with $m.serviceMonitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "nats-ui.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: {{ $m.serviceMonitor.interval }}
+      {{- with $m.serviceMonitor.scrapeTimeout }}
+      scrapeTimeout: {{ . }}
+      {{- end }}
+      {{- if or $m.token $m.tokenInExistingSecret }}
+      authorization:
+        type: Bearer
+        credentials:
+          name: {{ include "nats-ui.secretName" . }}
+          key: METRICS_TOKEN
+      {{- end }}
+{{- end }}

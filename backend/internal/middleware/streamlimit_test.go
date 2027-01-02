@@ -103,3 +103,28 @@ func TestLimitStreamsZeroMeansUnlimited(t *testing.T) {
 	}
 	h.closeAll()
 }
+
+type countingObserver struct {
+	mu   sync.Mutex
+	open int
+}
+
+func (o *countingObserver) StreamOpened() { o.mu.Lock(); o.open++; o.mu.Unlock() }
+func (o *countingObserver) StreamClosed() { o.mu.Lock(); o.open--; o.mu.Unlock() }
+func (o *countingObserver) count() int    { o.mu.Lock(); defer o.mu.Unlock(); return o.open }
+
+func TestLimitStreamsReportsOpenStreams(t *testing.T) {
+	obs := &countingObserver{}
+	h := newHeldStreams(StreamLimits{Total: 2, PerUser: 2, Observer: obs})
+	h.open(t, "alice")
+	h.open(t, "bob")
+	h.try("carol") // refused: never counted as open
+
+	if got := obs.count(); got != 2 {
+		t.Fatalf("open streams %d, want 2", got)
+	}
+	h.closeAll()
+	if got := obs.count(); got != 0 {
+		t.Fatalf("after closing: %d, want 0", got)
+	}
+}
