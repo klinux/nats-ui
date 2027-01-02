@@ -24,14 +24,15 @@ export class RequestTimeoutError extends Error {
 }
 
 /**
- * Like fetch, but rejects with RequestTimeoutError after timeoutMs. A signal
- * passed in init still cancels the request, and stays a plain AbortError.
+ * fetch resolves at the headers. Keep the same deadline and caller signal
+ * until the reader finishes consuming the body, including on HTTP errors.
  */
-export async function timedFetch(
+export async function timedFetch<T>(
   input: string,
-  init: RequestInit = {},
+  init: RequestInit,
+  read: (response: Response) => Promise<T>,
   timeoutMs = DEFAULT_TIMEOUT_MS,
-): Promise<Response> {
+): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -45,12 +46,22 @@ export async function timedFetch(
   else caller?.addEventListener('abort', forward, { once: true });
 
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    return await read(response);
   } catch (err) {
     if (timedOut) throw new RequestTimeoutError(timeoutMs);
+    if (caller?.aborted) throw caller.reason;
     throw err;
   } finally {
     clearTimeout(timer);
     caller?.removeEventListener('abort', forward);
+  }
+}
+
+/** For API calls that only need the status, or before reading a successful body. */
+export async function requireSuccess(response: Response): Promise<void> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({ error: response.statusText }));
+    throw new Error(body.error || `HTTP ${response.status}`);
   }
 }

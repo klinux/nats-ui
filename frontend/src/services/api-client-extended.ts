@@ -6,9 +6,14 @@
  */
 
 import { openEventStream } from './event-stream';
-import { BENCH_TIMEOUT_MS, timedFetch } from './http';
+import { BENCH_TIMEOUT_MS, requireSuccess, timedFetch } from './http';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
+
+async function readJson<T>(response: Response): Promise<T> {
+  await requireSuccess(response);
+  return response.json();
+}
 
 function getToken(): string | null {
   return localStorage.getItem('nats-ui-token');
@@ -20,12 +25,7 @@ export async function fetchHealthCheck(): Promise<unknown> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await timedFetch(`${API_BASE}/api/server/healthz`, { headers });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
-  }
-  return response.json();
+  return timedFetch(`${API_BASE}/api/server/healthz`, { headers }, readJson);
 }
 
 // Stream seal
@@ -34,14 +34,10 @@ export async function sealStream(name: string): Promise<void> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await timedFetch(`${API_BASE}/api/streams/${encodeURIComponent(name)}/seal`, {
+  return timedFetch(`${API_BASE}/api/streams/${encodeURIComponent(name)}/seal`, {
     method: 'POST',
     headers,
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
-  }
+  }, requireSuccess);
 }
 
 // Consumer next messages
@@ -72,12 +68,7 @@ export async function fetchNextMessages(
   const query = new URLSearchParams({ batch: String(batch) });
   if (ack) query.set('ack', 'true');
   const url = `${API_BASE}/api/streams/${encodeURIComponent(stream)}/consumers/${encodeURIComponent(consumer)}/next?${query}`;
-  const response = await timedFetch(url, { method: 'POST', headers });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
-  }
-  return response.json();
+  return timedFetch(url, { method: 'POST', headers }, readJson<PulledMessage[]>);
 }
 
 // KV watch (SSE)
@@ -129,14 +120,9 @@ export async function runBenchmark(req: BenchRequest): Promise<BenchResult> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await timedFetch(`${API_BASE}/api/bench`, {
+  return timedFetch(`${API_BASE}/api/bench`, {
     method: 'POST',
     headers,
     body: JSON.stringify(req),
-  }, BENCH_TIMEOUT_MS);
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
-  }
-  return response.json();
+  }, readJson<BenchResult>, BENCH_TIMEOUT_MS);
 }
