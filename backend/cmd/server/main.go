@@ -70,7 +70,12 @@ func main() {
 	messagesH := handler.NewMessagesHandler(nc)
 	benchH := handler.NewBenchHandler(nc)
 
-	r := newRouter(cfg, nc, m, auth, authH, oauth2H, serverH, streamsH, consumersH, kvH, objH, messagesH, benchH)
+	auditLog, err := newAuditLogger(cfg, nc.Conn())
+	if err != nil {
+		log.Fatalf("invalid configuration: %v", err)
+	}
+
+	r := newRouter(cfg, nc, m, auth, authH, oauth2H, serverH, streamsH, consumersH, kvH, objH, messagesH, benchH, auditLog)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,

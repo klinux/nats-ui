@@ -43,6 +43,7 @@ type Config struct {
 	GitHubClientSecret    string
 	AllowedOAuth2Users    string // comma-separated emails, "*" for all; these are admins
 	ViewerOAuth2Users     string // same syntax; these get a read-only session
+	AuditSubject          string // NATS subject audit entries are also published to; empty = stdout only
 	RateLimitRPS          string // requests per second, default "20"
 	TrustedProxies        string // comma-separated proxy IPs/CIDRs allowed to set X-Forwarded-For
 	MaxUploadSize         string // max object-store upload size in bytes
@@ -98,6 +99,7 @@ func Load() *Config {
 		GitHubClientSecret:    os.Getenv("GITHUB_CLIENT_SECRET"),
 		AllowedOAuth2Users:    getEnv("ALLOWED_OAUTH2_USERS", "*"),
 		ViewerOAuth2Users:     os.Getenv("VIEWER_OAUTH2_USERS"),
+		AuditSubject:          os.Getenv("AUDIT_SUBJECT"),
 
 		KeycloakURL:          os.Getenv("KEYCLOAK_URL"),
 		KeycloakRealm:        getEnv("KEYCLOAK_REALM", "master"),

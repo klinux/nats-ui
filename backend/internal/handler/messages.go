@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nats-ui-backend/internal/audit"
 	natsclient "nats-ui-backend/internal/nats"
 )
 
@@ -40,6 +41,7 @@ func (h *MessagesHandler) Publish(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	audit.SetResource(c, "subject", req.Subject)
 
 	if err := h.nc.Publish(req.Subject, req.Data, req.Headers); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

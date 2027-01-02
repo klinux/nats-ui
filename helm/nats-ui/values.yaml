@@ -28,6 +28,9 @@ config:
   sseMaxStreamsPerUser: ""
   rateLimitRPS: ""
   corsOrigins: ""
+  # NATS subject every audit entry is also published to (entries always go to
+  # stdout). Must be a literal subject, e.g. "audit.nats-ui".
+  auditSubject: ""
 
 # Sensitive values — stored in a Secret
 secrets:

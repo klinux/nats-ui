@@ -230,6 +230,7 @@ expiry never interferes with reconnects.
 | `ALLOW_INSECURE_DEFAULTS` | `false` | Permit the default `JWT_SECRET`/`ADMIN_PASS`, and `ALLOWED_OAUTH2_USERS=*` with an OAuth2 provider, in production. Development only. |
 | `METRICS_ADDR` | _(empty)_ | `host:port` for a separate listener that serves only `/metrics`. Empty means no listener. |
 | `METRICS_TOKEN` | _(empty)_ | Bearer token `/metrics` requires, at least 16 characters. Alone, it serves `/metrics` on the API port. |
+| `AUDIT_SUBJECT` | _(empty)_ | NATS subject every audit entry is also published to. Must be a literal subject. |
 
 ### Trusted proxies
 
@@ -283,6 +284,46 @@ hosts.
 
 `Strict-Transport-Security` is sent only when `BASE_URL` starts with
 `https://`, so set `BASE_URL` to the public HTTPS address behind your ingress.
+
+### Audit log
+
+Every request that changes something writes one JSON line to stdout, next to
+the access log: creating, editing, deleting, purging or sealing a stream;
+creating, pausing, resuming, deleting or fetching from a consumer; KV and
+object store writes; publish and request-reply; benchmark runs. Refused
+requests are recorded too (no session, a read-only account, a bad name), and
+so is every login attempt: password logins, failed or not, lockouts, and OAuth2
+callbacks. Reads are not recorded, nor is the ticket a live view asks for.
+
+```json
+{"log":"audit","time":"2027-01-01T12:00:00Z","user":"alice@example.com","role":"admin","ip":"203.0.113.7","method":"DELETE","route":"/api/streams/:name","resource":{"stream":"ORDERS"},"status":204}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `log` | Always `audit`; filter on it to separate these lines from the access log |
+| `time` | When the request finished, UTC |
+| `user` | The session's user; for a login, the username or email that was tried. Absent when unknown |
+| `role` | `admin` or `viewer`, when the request had a session |
+| `ip` | Client address, as resolved through `TRUSTED_PROXIES` |
+| `method`, `route` | HTTP method and route template (`:name`, not the value) |
+| `resource` | What was touched: `stream`, `consumer`, `bucket`, `key`, `object` or `subject`. For a create it is the name from the request |
+| `status` | HTTP status returned |
+
+Request bodies, message payloads, values and headers (tokens included) are
+never recorded.
+
+Set `AUDIT_SUBJECT` to also publish each entry to NATS, and capture that
+subject in a stream to keep the trail inside NATS:
+
+```bash
+AUDIT_SUBJECT=audit.nats-ui
+nats stream add AUDIT --subjects audit.nats-ui --max-age 90d --defaults
+```
+
+Publishing is fire-and-forget: if NATS is unreachable the entry is still
+written to stdout and the failure is logged. A subject with wildcards or
+spaces stops the server at startup.
 
 ### Insecure defaults
 
@@ -746,6 +787,7 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | `VIEWER_OAUTH2_USERS` | _(empty)_ | No | Emails and `@domain` entries allowed to log in read-only |
 | `METRICS_ADDR` | _(empty)_ | No | Separate `host:port` for `/metrics` |
 | `METRICS_TOKEN` | _(empty)_ | No | Bearer token for `/metrics`, at least 16 characters |
+| `AUDIT_SUBJECT` | _(empty)_ | No | Also publish audit entries to this NATS subject |
 | `GOOGLE_CLIENT_ID` | _(empty)_ | No | Google OAuth2 |
 | `GOOGLE_CLIENT_SECRET` | _(empty)_ | No | Google OAuth2 |
 | `GITHUB_CLIENT_ID` | _(empty)_ | No | GitHub OAuth2 |
