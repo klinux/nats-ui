@@ -131,6 +131,7 @@ func newRouter(
 		protected.DELETE("/kv/:bucket", validateBucket, kvH.DeleteBucket)
 		protected.GET("/kv/:bucket/keys", validateBucket, kvH.ListKeys)
 		protected.GET("/kv/:bucket/keys/:key", validateBucket, kvH.GetValue)
+		protected.GET("/kv/:bucket/keys/:key/history", validateBucket, kvH.KeyHistory)
 		protected.PUT("/kv/:bucket/keys/:key", validateBucket, kvH.PutValue)
 		protected.DELETE("/kv/:bucket/keys/:key", validateBucket, kvH.DeleteKey)
 
