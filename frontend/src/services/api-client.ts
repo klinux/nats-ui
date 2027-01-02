@@ -1,4 +1,5 @@
 import { openEventStream } from './event-stream';
+import { TRANSFER_TIMEOUT_MS, requireSuccess, timedFetch } from './http';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -26,7 +27,12 @@ export class UnauthorizedError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+interface RequestOptions extends RequestInit {
+  /** Overrides the default deadline, for calls that legitimately take longer. */
+  timeoutMs?: number;
+}
+
+async function request<T>(path: string, { timeoutMs, ...options }: RequestOptions = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -36,25 +42,18 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE}/api${path}`, {
-    ...options,
-    headers,
-  });
+  return timedFetch(`${API_BASE}/api${path}`, { ...options, headers }, async (response) => {
+    // Only a request that carried a session can have had it expire. Without one
+    // — a login attempt — a 401 is an answer to show, not a reason to reload.
+    if (response.status === 401 && token) {
+      clearToken();
+      window.location.href = '/login';
+      throw new UnauthorizedError();
+    }
 
-  // Only a request that carried a session can have had it expire. Without one
-  // — a login attempt — a 401 is an answer to show, not a reason to reload.
-  if (response.status === 401 && token) {
-    clearToken();
-    window.location.href = '/login';
-    throw new UnauthorizedError();
-  }
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
-  }
-
-  return response.json();
+    await requireSuccess(response);
+    return response.json();
+  }, timeoutMs);
 }
 
 // Auth
@@ -268,8 +267,17 @@ export interface RequestReplyResponse {
   timestamp: number;
 }
 
+/** Extra wait beyond a request-reply timeout, for the round trip to the backend. */
+const REQUEST_REPLY_MARGIN_MS = 5_000;
+/** The backend's own default when no timeout is sent (messages_request.go). */
+const REQUEST_REPLY_DEFAULT_MS = 5_000;
+
 export async function requestReply(subject: string, data: unknown, headers?: Record<string, string>, timeout?: number): Promise<RequestReplyResponse> {
-  return request('/messages/request', { method: 'POST', body: JSON.stringify({ subject, data, headers, timeout }) });
+  return request('/messages/request', {
+    method: 'POST',
+    body: JSON.stringify({ subject, data, headers, timeout }),
+    timeoutMs: (timeout || REQUEST_REPLY_DEFAULT_MS) + REQUEST_REPLY_MARGIN_MS,
+  });
 }
 
 // Server monitoring
@@ -348,15 +356,11 @@ export async function uploadObject(bucket: string, name: string, data: Blob | Ar
   const headers: Record<string, string> = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}/api/objectstore/${bucket}/objects/${name}`, {
+  return timedFetch(`${API_BASE}/api/objectstore/${bucket}/objects/${name}`, {
     method: 'PUT',
     headers,
     body: data,
-  });
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
-  }
+  }, requireSuccess, TRANSFER_TIMEOUT_MS);
 }
 
 export async function downloadObject(bucket: string, name: string): Promise<Blob> {
@@ -364,12 +368,13 @@ export async function downloadObject(bucket: string, name: string): Promise<Blob
   const headers: Record<string, string> = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_BASE}/api/objectstore/${bucket}/objects/${name}`, {
+  return timedFetch(`${API_BASE}/api/objectstore/${bucket}/objects/${name}`, {
     method: 'GET',
     headers,
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.blob();
+  }, async (response) => {
+    await requireSuccess(response);
+    return response.blob();
+  }, TRANSFER_TIMEOUT_MS);
 }
 
 export async function deleteObject(bucket: string, name: string): Promise<void> {
@@ -428,6 +433,5 @@ export async function fetchVarz(): Promise<Record<string, unknown>> {
 
 // Health
 export async function checkHealth(): Promise<{ status: string; connected: boolean }> {
-  const response = await fetch(`${API_BASE}/api/health`);
-  return response.json();
+  return timedFetch(`${API_BASE}/api/health`, {}, (response) => response.json());
 }
