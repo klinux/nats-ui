@@ -29,7 +29,17 @@ const TAB_OF: Record<StreamFormField, Tab> = {
   mirror: 'replication', sources: 'replication',
 };
 
+const TAB_LABEL: Record<Tab, string> = {
+  basic: 'Basic', limits: 'Limits & Storage', replication: 'Mirror & Sources',
+};
+
 const NO_LOCKS = new Set<StreamFormField>();
+
+/** The tabs holding a field in error, in tab order, for the summary by Save. */
+function tabsInError(errors: FieldErrors<CreateStreamFormData>): string[] {
+  const tabs = new Set(STREAM_FORM_FIELDS.filter((f) => errors[f]).map((f) => TAB_OF[f]));
+  return (Object.keys(TAB_LABEL) as Tab[]).filter((t) => tabs.has(t)).map((t) => TAB_LABEL[t]);
+}
 
 interface StreamDialogProps {
   open: boolean;
@@ -177,6 +187,11 @@ export function StreamDialog({ open, onOpenChange, onSubmit, stream }: StreamDia
             </TabsContent>
           </Tabs>
 
+          {tabsInError(errors).length > 0 && (
+            <p role="alert" className="text-sm text-destructive">
+              Not saved: fix the fields marked on {tabsInError(errors).join(', ')}.
+            </p>
+          )}
           <div className="flex justify-end space-x-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

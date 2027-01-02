@@ -156,6 +156,7 @@ describe('StreamDialog, editing', () => {
 
     expect(await screen.findByText(/-1 \(unlimited\) or more/)).toBeVisible();
     expect(screen.getByRole('tab', { name: /Limits/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('alert')).toHaveTextContent(/Limits & Storage/);
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
