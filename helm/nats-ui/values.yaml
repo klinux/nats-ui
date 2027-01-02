@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: klinux/nats-ui
+  repository: ghcr.io/klinux/nats-ui
   pullPolicy: IfNotPresent
   tag: ""  # defaults to appVersion
 
