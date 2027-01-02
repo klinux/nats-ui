@@ -14,6 +14,7 @@ import { EmptyState } from '../page/EmptyState';
 import { TablePanel } from '../page/TablePanel';
 import { formatBytes } from '../../lib/format';
 import type { ObjectInfo } from '../../services/api-client';
+import { WriteOnly } from '../page/WriteOnly';
 
 interface ObjectListProps {
   bucketName: string;
@@ -39,9 +40,11 @@ export function ObjectList({
           <span className="font-mono">{bucketName}</span>
           <span className="ml-2 font-normal text-muted-foreground tabular">{objects.length} objects</span>
         </h2>
-        <Button size="sm" onClick={onUpload}>
-          <Upload className="mr-1.5 h-3.5 w-3.5" /> Upload
-        </Button>
+        <WriteOnly>
+          <Button size="sm" onClick={onUpload}>
+            <Upload className="mr-1.5 h-3.5 w-3.5" /> Upload
+          </Button>
+        </WriteOnly>
       </div>
 
       <div className="min-h-0 flex-1 overflow-auto">
@@ -74,18 +77,20 @@ export function ObjectList({
                           aria-label={`Info for ${obj.name}`} title="Object info">
                           <Info className="h-4 w-4" />
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${obj.name}`}>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget(obj.name)}>
-                              <Trash2 className="h-4 w-4" />Delete object…
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <WriteOnly>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${obj.name}`}>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget(obj.name)}>
+                                <Trash2 className="h-4 w-4" />Delete object…
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </WriteOnly>
                       </div>
                     </TableCell>
                   </TableRow>
