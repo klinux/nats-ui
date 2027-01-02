@@ -1,23 +1,16 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
-import {
-  Activity,
-  MessageSquare,
-  Users,
-  TrendingUp,
-  Clock,
-} from 'lucide-react';
+import { Activity } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { PageHeader } from '../components/page/PageHeader';
+import { Panel } from '../components/page/Panel';
+import { StatStrip } from '../components/page/StatStrip';
 import { useNats } from '../hooks/useNats';
 import { fetchNatsInfo, fetchNatsConnections, fetchJetStreamInfo } from '../services/nats-service';
-import { MetricCardSkeleton } from '../components/ui/skeletons';
 import { formatBytes, parseUptimeToSeconds, formatUptimeFromSeconds } from '../lib/format';
-import { MetricCard } from '../components/dashboard/MetricCard';
 import { ThroughputHero } from '../components/dashboard/ThroughputHero';
 import { pushSample, rates, type Sample } from '../lib/series';
 import { ServerInfo } from '../components/dashboard/ServerInfo';
 import { DisconnectedView } from '../components/dashboard/DisconnectedView';
-import { ConnectionStatusCard } from '../components/dashboard/ConnectionStatusCard';
 import { HealthCard } from '../components/dashboard/HealthCard';
 import { JetStreamUsageCard } from '../components/dashboard/JetStreamUsageCard';
 import { fetchHealthCheck } from '../services/api-client-extended';
@@ -157,52 +150,44 @@ export default function Dashboard() {
     return <DisconnectedView status={status} error={error} />;
   }
 
+  const version = serverInfo?.version ? `NATS ${String(serverInfo.version)}` : null;
+  // An unnamed server reports its ID as its name; showing it twice says nothing.
+  const name = serverInfo?.server_name && serverInfo.server_name !== serverInfo.server_id
+    ? String(serverInfo.server_name)
+    : null;
+
   return (
-    <div className="flex-1 space-y-4">
-      <div className="flex items-center justify-between space-y-2">
-        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-      </div>
+    <>
+      <PageHeader
+        title="Dashboard"
+        description={[version, name].filter(Boolean).join(' · ') || 'Overview of your NATS server'}
+        actions={loading && (
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Activity className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            Refreshing
+          </span>
+        )}
+      />
 
-      {/* Connection Status */}
-      <ConnectionStatusCard status={status} error={error} />
-
-      {/* Throughput leads; the rest is context for it. */}
       {initialLoading && loading ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <MetricCardSkeleton />
-          <MetricCardSkeleton />
-          <MetricCardSkeleton />
-          <MetricCardSkeleton />
-        </div>
+        <Panel className="h-[180px] animate-pulse bg-muted/40" aria-label="Loading metrics" />
       ) : (
         <div className="space-y-4">
           <ThroughputHero rate={rate} history={rateHistory} total={metrics.messages} />
-
-          <div className="grid gap-4 md:grid-cols-3">
-            <MetricCard
-              title="Active Connections"
-              value={metrics.connections}
-              description="Current client connections"
-              icon={<Users className="h-4 w-4 text-muted-foreground" />}
-            />
-            <MetricCard
-              title="Subscriptions"
-              value={metrics.subscriptions}
-              description="Total active subscriptions"
-              icon={<MessageSquare className="h-4 w-4 text-muted-foreground" />}
-            />
-            <MetricCard
-              title="Uptime"
-              value={metrics.uptime}
-              description="Server uptime"
-              icon={<Clock className="h-4 w-4 text-muted-foreground" />}
-            />
-          </div>
+          <StatStrip
+            stats={[
+              { label: 'Connections', value: metrics.connections.toLocaleString() },
+              { label: 'Subscriptions', value: metrics.subscriptions.toLocaleString() },
+              { label: 'Uptime', value: metrics.uptime },
+              { label: 'Data in', value: metrics.bytesIn },
+              { label: 'Data out', value: metrics.bytesOut },
+            ]}
+          />
         </div>
       )}
 
       {/* What needs attention: is the server fit, and is JetStream filling up. */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-2">
         <HealthCard
           health={health}
           jetStreamEnabled={jetStream ? jetStream.enabled : null}
@@ -211,47 +196,7 @@ export default function Dashboard() {
         <JetStreamUsageCard summary={jetStream} unavailable={!initialLoading} />
       </div>
 
-      {/* Data Transfer */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Data In
-            </CardTitle>
-            <CardDescription>
-              Total data received by the server
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.bytesIn}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 rotate-180" />
-              Data Out
-            </CardTitle>
-            <CardDescription>
-              Total data sent by the server
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{metrics.bytesOut}</div>
-          </CardContent>
-        </Card>
-      </div>
-
       <ServerInfo serverInfo={serverInfo} />
-
-      {loading && (
-        <div className="text-center text-muted-foreground">
-          <Activity className="h-4 w-4 animate-spin inline-block mr-2" />
-          Refreshing metrics...
-        </div>
-      )}
-    </div>
+    </>
   );
 }

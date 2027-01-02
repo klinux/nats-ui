@@ -1,8 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Activity, Play, Square, Trash2, Filter } from 'lucide-react';
+import { Activity, Play, Square, Trash2, Search } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
+import { EmptyState } from '../components/page/EmptyState';
+import { PageHeader } from '../components/page/PageHeader';
+import { Panel } from '../components/page/Panel';
+import { Section } from '../components/page/Section';
+import { StatStrip } from '../components/page/StatStrip';
+import { STATE_TEXT } from '../lib/state';
 import { Badge } from '../components/ui/badge';
 import { Input } from '../components/ui/input';
 import { subscribeSystemEvents, type SystemEvent } from '../services/api-client-extended';
@@ -29,8 +34,8 @@ function getEventColor(subject: string): string {
 function getEventBadgeVariant(subject: string): 'default' | 'destructive' | 'secondary' | 'outline' {
   const lower = subject.toLowerCase();
   if (lower.includes('disconnect') || lower.includes('error')) return 'destructive';
-  if (lower.includes('connect')) return 'default';
-  return 'secondary';
+  if (lower.includes('connect')) return 'secondary';
+  return 'outline';
 }
 
 function getEventTypeLabel(subject: string): string {
@@ -84,75 +89,65 @@ export function SystemEvents() {
     : events;
 
   return (
-    <div className="h-full flex flex-col p-4">
-      <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <div>
-          <h1 className="text-3xl font-bold">System Events</h1>
-          <p className="text-muted-foreground">
-            Monitor NATS system events ($SYS.&gt;) in real time
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {listening ? (
-            <Button variant="destructive" size="sm" onClick={stopListening}>
-              <Square className="mr-2 h-4 w-4" /> Stop
+    <>
+      <PageHeader
+        title="System events"
+        description={<>NATS system events (<code className="font-mono text-xs">$SYS.&gt;</code>) in real time</>}
+        actions={
+          <>
+            <Button variant="outline" onClick={clearEvents}>
+              <Trash2 className="mr-1.5 h-4 w-4" /> Clear
             </Button>
-          ) : (
-            <Button size="sm" onClick={startListening}>
-              <Play className="mr-2 h-4 w-4" /> Start
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={clearEvents}>
-            <Trash2 className="mr-2 h-4 w-4" /> Clear
-          </Button>
-        </div>
-      </div>
+            {listening ? (
+              <Button variant="destructive" onClick={stopListening}>
+                <Square className="mr-1.5 h-4 w-4" /> Stop
+              </Button>
+            ) : (
+              <Button onClick={startListening}>
+                <Play className="mr-1.5 h-4 w-4" /> Start
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <EventStats events={events} listening={listening} />
 
-      <Card className="flex-1 flex flex-col overflow-hidden mt-4">
-        <CardHeader className="flex-shrink-0 pb-2">
-          <CardTitle className="flex items-center justify-between text-sm">
-            <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4" />
-              Events ({filteredEvents.length})
-              {listening && (
-                <Badge variant="default" className="text-[10px]">
-                  <span className="animate-pulse mr-1">&#9679;</span> Live
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <Filter className="h-3 w-3 text-muted-foreground" />
-              <Input
-                value={subjectFilter}
-                onChange={(e) => setSubjectFilter(e.target.value)}
-                placeholder="Filter by subject..."
-                className="h-7 w-52 text-xs"
-              />
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 overflow-hidden p-0">
-          <div ref={logRef} className="h-full overflow-y-auto px-4 pb-4">
+      <Section
+        title="Events"
+        meta={filteredEvents.length}
+        actions={
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              value={subjectFilter}
+              onChange={(e) => setSubjectFilter(e.target.value)}
+              placeholder="Filter by subject"
+              aria-label="Filter events by subject"
+              className="h-8 w-56 pl-8 text-sm"
+            />
+          </div>
+        }
+      >
+        <Panel>
+          <div ref={logRef} className="max-h-[min(60vh,640px)] overflow-y-auto">
             {filteredEvents.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <Activity className="h-10 w-10 text-muted-foreground/50 mb-3" />
-                <p className="text-sm text-muted-foreground">
-                  {listening ? 'Waiting for system events...' : 'Click Start to begin monitoring'}
-                </p>
-              </div>
+              <EmptyState
+                icon={Activity}
+                title={listening ? 'Waiting for system events' : 'Not listening'}
+                description={listening ? 'Events appear here as the server publishes them.' : 'Click Start to begin monitoring.'}
+              />
             ) : (
-              <div className="space-y-1">
+              <ul className="divide-y">
                 {filteredEvents.map((event, i) => (
                   <EventRow key={i} event={event} />
                 ))}
-              </div>
+              </ul>
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </Panel>
+      </Section>
+    </>
   );
 }
 
@@ -161,33 +156,14 @@ function EventStats({ events, listening }: { events: SystemEvent[]; listening: b
   const disconnectCount = events.filter((e) => e.subject.toLowerCase().includes('disconnect')).length;
 
   return (
-    <div className="grid gap-4 md:grid-cols-4 flex-shrink-0">
-      <StatCard label="Total Events" value={events.length} icon={Activity} />
-      <StatCard label="Connects" value={connectCount} icon={Play} className="text-state-ok" />
-      <StatCard label="Disconnects" value={disconnectCount} icon={Square} className="text-destructive" />
-      <StatCard label="Status" value={listening ? 'Listening' : 'Stopped'} icon={Activity} />
-    </div>
-  );
-}
-
-function StatCard({ label, value, icon: Icon, className }: {
-  label: string;
-  value: string | number;
-  icon: React.ElementType;
-  className?: string;
-}) {
-  return (
-    <Card>
-      <CardContent className="pt-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs text-muted-foreground">{label}</p>
-            <p className={`text-xl font-bold ${className || ''}`}>{typeof value === 'number' ? value.toLocaleString() : value}</p>
-          </div>
-          <Icon className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </CardContent>
-    </Card>
+    <StatStrip
+      stats={[
+        { label: 'Total events', value: events.length.toLocaleString() },
+        { label: 'Connects', value: connectCount.toLocaleString(), tone: connectCount > 0 ? STATE_TEXT.ok : undefined },
+        { label: 'Disconnects', value: disconnectCount.toLocaleString(), tone: disconnectCount > 0 ? STATE_TEXT.crit : undefined },
+        { label: 'Status', value: listening ? 'Listening' : 'Stopped', tone: listening ? STATE_TEXT.ok : undefined },
+      ]}
+    />
   );
 }
 
@@ -196,26 +172,28 @@ function EventRow({ event }: { event: SystemEvent }) {
   const colorClass = getEventColor(event.subject);
 
   return (
-    <div
-      className="p-2 rounded border text-xs cursor-pointer hover:bg-muted/50 transition-colors"
-      onClick={() => setExpanded(!expanded)}
-    >
-      <div className="flex items-center gap-2">
-        <span className="text-muted-foreground shrink-0 w-20">
+    <li className="text-xs">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+        className="flex w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+      >
+        <span className="w-20 shrink-0 tabular text-muted-foreground">
           {new Date(event.timestamp).toLocaleTimeString()}
         </span>
         <Badge variant={getEventBadgeVariant(event.subject)} className="text-[10px] shrink-0">
           {getEventTypeLabel(event.subject)}
         </Badge>
-        <span className={`font-mono truncate flex-1 ${colorClass}`}>
+        <span className={`min-w-0 flex-1 truncate font-mono ${colorClass}`}>
           {event.subject}
         </span>
-      </div>
+      </button>
       {expanded && event.data && (
-        <pre className="mt-2 p-2 bg-muted rounded text-xs overflow-x-auto whitespace-pre-wrap">
+        <pre className="mx-4 mb-3 overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-3 font-mono text-xs">
           {typeof event.data === 'string' ? event.data : JSON.stringify(event.data, null, 2)}
         </pre>
       )}
-    </div>
+    </li>
   );
 }

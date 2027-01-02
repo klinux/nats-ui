@@ -9,23 +9,25 @@ interface DisconnectedViewProps {
 
 export function DisconnectedView({ status, error }: DisconnectedViewProps) {
   return (
-    <div className="h-full flex items-center justify-center">
-      <div className="text-center space-y-6 max-w-2xl mx-auto px-4">
-        {status === 'error' ? (
-          <AlertCircle className="h-16 w-16 mx-auto text-destructive" />
-        ) : (
-          <Server className="h-16 w-16 mx-auto text-muted-foreground" />
-        )}
+    <div className="flex flex-1 items-center justify-center py-12">
+      <div className="mx-auto max-w-xl space-y-6 px-4 text-center">
+        <span className={`mx-auto flex size-12 items-center justify-center rounded-full ${status === 'error' ? 'bg-state-crit-soft' : 'bg-muted'}`}>
+          {status === 'error' ? (
+            <AlertCircle className="size-6 text-destructive" aria-hidden />
+          ) : (
+            <Server className="size-6 text-muted-foreground" aria-hidden />
+          )}
+        </span>
 
         <div>
-          <h2 className="text-2xl font-semibold mb-3">
-            {status === 'error' ? 'Connection Failed' : 'Not Connected'}
-          </h2>
+          <h1 className="mb-3 text-xl font-semibold tracking-tight">
+            {status === 'error' ? 'Connection failed' : 'Not connected'}
+          </h1>
 
           {status === 'error' && error ? (
             <div className="space-y-4">
-              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 text-left">
-                <p className="text-sm text-destructive/80 font-mono break-words">{error}</p>
+              <div className="rounded-lg border border-state-crit/30 bg-state-crit-soft p-4 text-left">
+                <p className="break-words font-mono text-sm text-state-crit-on-soft">{error}</p>
               </div>
 
               <TroubleshootingHints />

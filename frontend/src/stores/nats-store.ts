@@ -36,6 +36,9 @@ export const useNatsStore = create<NatsState & NatsActions>((set, get) => ({
     if (!hasToken()) return;
 
     connecting = true;
+    // Announce a connection only when it recovers from a failure; on every
+    // page load it is just noise.
+    const recovering = get().status === 'error';
     set({ status: 'connecting', error: null, isConnected: false });
 
     try {
@@ -48,7 +51,7 @@ export const useNatsStore = create<NatsState & NatsActions>((set, get) => ({
         username: me.username,
         isConnected: true,
       });
-      toast.success('Connected to NATS backend');
+      if (recovering) toast.success('Reconnected to NATS');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       set({ error: message, status: 'error', isConnected: false });

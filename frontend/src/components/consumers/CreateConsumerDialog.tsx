@@ -55,7 +55,7 @@ export function CreateConsumerDialog({ onCreated }: CreateConsumerDialogProps) {
       <DialogTrigger asChild>
         <Button>
           <Plus className="mr-2 h-4 w-4" />
-          Create Consumer
+          Create consumer
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg">

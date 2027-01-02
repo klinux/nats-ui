@@ -1,9 +1,10 @@
 import { useState, useCallback } from 'react';
-import { GitBranch, Lock } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Lock } from 'lucide-react';
+import { Panel } from '../page/Panel';
+import { GRID_DIVIDERS } from '../page/StatStrip';
+import { cn } from '@/lib/utils';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
-import { Label } from '../ui/label';
 import {
   Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
   DialogFooter,
@@ -45,110 +46,58 @@ export function StreamDetail({ stream, onClose, onRefresh }: StreamDetailProps) 
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <GitBranch className="h-5 w-5" />
-            Stream: {stream.name}
+            {stream.name}
             {stream.sealed && (
-              <Badge className="bg-state-warn text-background">
+              <Badge className="bg-state-warn-soft text-state-warn-on-soft">
                 <Lock className="h-3 w-3 mr-1" /> Sealed
               </Badge>
             )}
           </DialogTitle>
           <DialogDescription>
-            Detailed information and configuration for this stream
+            Stream configuration and current usage.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Storage Info</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <InfoRow label="Messages" value={stream.messages.toLocaleString()} />
-                <InfoRow label="Size" value={formatBytes(stream.bytes)} />
-                <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Storage:</span>
-                  <Badge variant={stream.storage === 'file' ? 'default' : 'secondary'}>
-                    {stream.storage}
-                  </Badge>
+        <div className="space-y-5">
+          {stream.description && <p className="text-sm text-muted-foreground">{stream.description}</p>}
+
+          <Panel>
+            <dl className="grid sm:grid-cols-3">
+              {[
+                ['Messages', stream.messages.toLocaleString()],
+                ['Size', formatBytes(stream.bytes)],
+                ['Storage', stream.storage],
+                ['Max messages', stream.maxMsgs.toLocaleString()],
+                ['Max size', formatBytes(stream.maxBytes)],
+                ['Max age', formatDuration(stream.maxAge)],
+                ['Retention', stream.retention],
+                ['Replicas', String(stream.replicas)],
+                ['Consumers', String(stream.consumers)],
+              ].map(([label, value]) => (
+                <div key={label} className={cn("min-w-0 px-4 py-2.5", GRID_DIVIDERS)}>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-0.5 truncate text-sm font-medium tabular">{value}</dd>
                 </div>
-              </CardContent>
-            </Card>
+              ))}
+            </dl>
+          </Panel>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Limits</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <InfoRow label="Max Messages" value={stream.maxMsgs.toLocaleString()} />
-                <InfoRow label="Max Size" value={formatBytes(stream.maxBytes)} />
-                <InfoRow label="Max Age" value={formatDuration(stream.maxAge)} />
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <Label className="text-sm font-medium">Subjects</Label>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {stream.subjects.map((subject) => (
-                  <Badge key={subject} variant="outline">{subject}</Badge>
-                ))}
-              </div>
-            </div>
-
-            {stream.description && (
-              <div>
-                <Label className="text-sm font-medium">Description</Label>
-                <p className="text-sm text-muted-foreground mt-1">{stream.description}</p>
-              </div>
-            )}
-
-            <div className="grid grid-cols-3 gap-4">
-              <div>
-                <Label className="text-sm font-medium">Retention</Label>
-                <p className="text-sm text-muted-foreground">{stream.retention}</p>
-              </div>
-              <div>
-                <Label className="text-sm font-medium">Replicas</Label>
-                <p className="text-sm text-muted-foreground">{stream.replicas}</p>
-              </div>
-              <div>
-                <Label className="text-sm font-medium">Consumers</Label>
-                <p className="text-sm text-muted-foreground">{stream.consumers}</p>
-              </div>
-            </div>
-
-            {stream.mirror && (
-              <div>
-                <Label className="text-sm font-medium">Mirror</Label>
-                <Badge variant="outline" className="ml-2">{stream.mirror}</Badge>
-              </div>
-            )}
-
-            {stream.sources && stream.sources.length > 0 && (
-              <div>
-                <Label className="text-sm font-medium">Sources</Label>
-                <div className="flex flex-wrap gap-2 mt-1">
-                  {stream.sources.map((s) => (
-                    <Badge key={s} variant="outline">{s}</Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          <dl className="space-y-3 text-sm">
+            <NameList label="Subjects" names={stream.subjects} />
+            {stream.mirror && <NameList label="Mirror" names={[stream.mirror]} />}
+            {stream.sources && stream.sources.length > 0 && <NameList label="Sources" names={stream.sources} />}
+          </dl>
 
           {/* Seal action */}
           {!stream.sealed && (
-            <div className="flex items-center gap-3 pt-4 border-t">
+            <div className="flex items-center gap-3 border-t pt-4">
               <Button
                 variant="secondary"
                 size="sm"
                 onClick={() => setSealConfirmOpen(true)}
               >
                 <Lock className="mr-2 h-4 w-4" />
-                Seal Stream
+                Seal stream
               </Button>
               <span className="text-xs text-muted-foreground">
                 Sealing prevents further writes to this stream
@@ -162,7 +111,7 @@ export function StreamDetail({ stream, onClose, onRefresh }: StreamDetailProps) 
       <Dialog open={sealConfirmOpen} onOpenChange={setSealConfirmOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Seal Stream</DialogTitle>
+            <DialogTitle>Seal stream</DialogTitle>
             <DialogDescription>
               Are you sure you want to seal stream &ldquo;{stream.name}&rdquo;?
               This action is irreversible. No new messages can be published to a sealed stream.
@@ -177,7 +126,7 @@ export function StreamDetail({ stream, onClose, onRefresh }: StreamDetailProps) 
               disabled={sealing}
               className="bg-state-warn text-background hover:bg-state-warn/90"
             >
-              {sealing ? 'Sealing...' : 'Seal Stream'}
+              {sealing ? 'Sealing...' : 'Seal stream'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -186,11 +135,15 @@ export function StreamDetail({ stream, onClose, onRefresh }: StreamDetailProps) 
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function NameList({ label, names }: { label: string; names: string[] }) {
   return (
-    <div className="flex justify-between">
-      <span className="text-sm text-muted-foreground">{label}:</span>
-      <span className="text-sm font-medium">{value}</span>
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 flex flex-wrap gap-1.5">
+        {names.map((name) => (
+          <code key={name} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{name}</code>
+        ))}
+      </dd>
     </div>
   );
 }

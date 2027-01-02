@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
 import { Users, ChevronDown, ChevronRight } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
+import { EmptyState } from '../page/EmptyState';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 import { fetchAccountDetail } from '../../services/api-client';
 import { toast } from 'sonner';
-import { EmptyState } from './EmptyState';
 import { formatBytes } from '../../lib/format';
 
 interface AccountsTabProps {
@@ -62,24 +63,19 @@ export function AccountsTab({ accounts }: AccountsTabProps) {
   }, []);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Users className="h-4 w-4" /> Accounts ({accounts.length})
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <Section title="Accounts" meta={accounts.length}>
+        <Panel>
           {accounts.length === 0 ? (
-            <EmptyState icon={Users} message="No accounts found." />
+            <EmptyState icon={Users} title="No accounts found" />
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5 p-1.5">
               {accounts.map((acct) => (
                 <button
                   key={acct}
                   onClick={() => handleClick(acct)}
                   className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors hover:bg-accent ${
-                    selectedName === acct ? 'bg-accent font-medium' : ''
+                    selectedName === acct ? 'bg-accent font-medium text-accent-foreground' : ''
                   }`}
                 >
                   {acct}
@@ -87,15 +83,10 @@ export function AccountsTab({ accounts }: AccountsTabProps) {
               ))}
             </div>
           )}
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm">
-            {selectedName ? `Account: ${selectedName}` : 'Account Detail'}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+        </Panel>
+      </Section>
+      <Section title={selectedName ? `Account ${selectedName}` : 'Account detail'}>
+        <Panel className="p-4">
           {loading ? (
             <p className="text-sm text-muted-foreground">Loading...</p>
           ) : !detail ? (
@@ -145,8 +136,8 @@ export function AccountsTab({ accounts }: AccountsTabProps) {
               })}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </Panel>
+      </Section>
     </div>
   );
 }

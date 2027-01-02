@@ -40,8 +40,8 @@ export function CreateBucketDialog({ open, onOpenChange, onSubmit }: CreateBucke
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Database className="mr-2 h-4 w-4" />
-          Create Bucket
+          <Database className="mr-1.5 h-4 w-4" />
+          Create bucket
         </Button>
       </DialogTrigger>
       <DialogContent>

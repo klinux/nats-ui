@@ -10,7 +10,7 @@ import {
   Clock,
 } from 'lucide-react';
 
-import { Card, CardContent } from '../ui/card';
+import { Panel } from '../page/Panel';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
 import { Textarea } from '../ui/textarea';
@@ -22,7 +22,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../ui/collapsible';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { requestReply, type RequestReplyResponse } from '../../services/api-client';
 
@@ -94,13 +93,12 @@ export function RequestReplyPanel({ topic, isExpanded, onToggle }: RequestReplyP
 
   return (
     <Collapsible open={isExpanded} onOpenChange={onToggle} className="flex-shrink-0">
-      <Card className={cn('overflow-hidden pt-0 gap-1', !isExpanded && 'pb-0')}>
+      <Panel>
         <CollapsibleTrigger asChild>
-          <div className="cursor-pointer hover:bg-muted/50 transition-colors px-4 py-3">
+          <div className="cursor-pointer px-4 py-3 transition-colors hover:bg-muted/40">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ArrowRightLeft className="h-4 w-4" />
-                <span className="text-sm font-semibold">Request-Reply</span>
+                <span className="text-sm font-semibold">Request-reply</span>
               </div>
               {isExpanded ? (
                 <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
@@ -112,7 +110,7 @@ export function RequestReplyPanel({ topic, isExpanded, onToggle }: RequestReplyP
         </CollapsibleTrigger>
 
         <CollapsibleContent>
-          <CardContent className="px-4 pb-4 pt-0 space-y-3">
+          <div className="border-t px-4 pb-4 pt-3 space-y-3">
             <form
               onSubmit={form.handleSubmit(handleSubmit)}
               className="space-y-3"
@@ -120,7 +118,7 @@ export function RequestReplyPanel({ topic, isExpanded, onToggle }: RequestReplyP
               data-form-type="other"
             >
               <div className="space-y-1">
-                <Label htmlFor="req-data" className="text-xs">Request Data</Label>
+                <Label htmlFor="req-data" className="text-xs">Request data</Label>
                 <Textarea
                   id="req-data"
                   placeholder="Enter request payload..."
@@ -204,9 +202,9 @@ export function RequestReplyPanel({ topic, isExpanded, onToggle }: RequestReplyP
                 )}
               </div>
             )}
-          </CardContent>
+          </div>
         </CollapsibleContent>
-      </Card>
+      </Panel>
     </Collapsible>
   );
 }

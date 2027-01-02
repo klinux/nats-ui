@@ -1,6 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { ChevronDown, ChevronRight, Eye } from 'lucide-react';
-import { Badge } from '../ui/badge';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -80,11 +79,10 @@ export function MessageBrowser({ streamName, onClose }: MessageBrowserProps) {
       >
         <SheetHeader className="border-b">
           <SheetTitle className="flex min-w-0 items-center gap-2 pr-6">
-            <Eye className="h-5 w-5 shrink-0" />
-            <span className="truncate" title={streamName}>Browse Messages: {streamName}</span>
+            <span className="truncate" title={streamName}>Messages in {streamName}</span>
           </SheetTitle>
           <SheetDescription>
-            Replay and browse messages stored in this stream
+            Replay and browse the messages stored in this stream.
           </SheetDescription>
         </SheetHeader>
 
@@ -94,9 +92,9 @@ export function MessageBrowser({ streamName, onClose }: MessageBrowserProps) {
             <Tabs value={filterMode} onValueChange={(v) => setFilterMode(v as FilterMode)} className="flex-1">
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="last">Last N</TabsTrigger>
-                <TabsTrigger value="sequence">By Sequence</TabsTrigger>
-                <TabsTrigger value="subject">By Subject</TabsTrigger>
-                <TabsTrigger value="time">By Time</TabsTrigger>
+                <TabsTrigger value="sequence">By sequence</TabsTrigger>
+                <TabsTrigger value="subject">By subject</TabsTrigger>
+                <TabsTrigger value="time">By time</TabsTrigger>
               </TabsList>
 
               <TabsContent value="last" className="mt-3">
@@ -147,7 +145,7 @@ export function MessageBrowser({ streamName, onClose }: MessageBrowserProps) {
               </SelectContent>
             </Select>
             <Button onClick={fetchMessages} disabled={loading}>
-              {loading ? 'Loading...' : 'Fetch Messages'}
+              {loading ? 'Loading...' : 'Fetch messages'}
             </Button>
           </div>
         </div>
@@ -160,7 +158,7 @@ export function MessageBrowser({ streamName, onClose }: MessageBrowserProps) {
             </div>
           ) : messages.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              {hasFetched ? 'No messages found' : 'Click "Fetch Messages" to load messages'}
+              {hasFetched ? 'No messages found' : 'Choose a filter, then fetch messages.'}
             </div>
           ) : (
             <Table>
@@ -177,7 +175,7 @@ export function MessageBrowser({ streamName, onClose }: MessageBrowserProps) {
                   <TableRow key={msg.sequence}>
                     <TableCell className="font-mono text-xs align-top">{msg.sequence}</TableCell>
                     <TableCell className="align-top">
-                      <Badge variant="secondary" className="text-xs">{msg.subject}</Badge>
+                      <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{msg.subject}</code>
                     </TableCell>
                     <TableCell>
                       <MessageDataCell

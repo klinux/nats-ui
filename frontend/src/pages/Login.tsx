@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { Github, KeyRound, LogIn, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Panel } from '../components/page/Panel';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
@@ -86,24 +86,20 @@ export function Login() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="w-full max-w-md"
+        className="w-full max-w-sm"
       >
-        <div className="flex items-center justify-center gap-3 mb-8">
-          <NatsIcon className="h-12 w-12 rounded-lg" />
-          <div>
-            <h1 className="text-2xl font-bold">NATS UI</h1>
-            <p className="text-sm text-muted-foreground">Management Dashboard</p>
-          </div>
+        <div className="mb-6 flex items-center gap-3">
+          <NatsIcon className="h-9 w-9 rounded-lg" />
+          <span className="text-lg font-semibold">NATS UI</span>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Sign In</CardTitle>
-            <CardDescription>
-              Enter your credentials to access the dashboard
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
+        <Panel className="space-y-6 p-6 sm:p-8">
+          <div className="space-y-1">
+            <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
+            <p className="text-sm text-muted-foreground">
+              Enter your credentials to access the dashboard.
+            </p>
+          </div>
             <form onSubmit={form.handleSubmit(handleLogin)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="username">Username</Label>
@@ -132,7 +128,7 @@ export function Login() {
 
               <Button type="submit" className="w-full" disabled={loading}>
                 <LogIn className="h-4 w-4 mr-2" />
-                {loading ? 'Signing in...' : 'Sign In'}
+                {loading ? 'Signing in...' : 'Sign in'}
               </Button>
             </form>
 
@@ -160,8 +156,7 @@ export function Login() {
                 </div>
               </>
             )}
-          </CardContent>
-        </Card>
+        </Panel>
       </motion.div>
     </div>
   );

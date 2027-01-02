@@ -1,9 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Activity, Users, MessageSquare, Database, Clock } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
-
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
-import { Badge } from '../components/ui/badge';
+import { PageHeader } from '../components/page/PageHeader';
+import { StatStrip } from '../components/page/StatStrip';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useNats } from '../hooks/useNats';
 import { fetchNatsInfo, fetchNatsConnections, fetchJetStreamInfo } from '../services/nats-service';
@@ -11,10 +8,11 @@ import { subjectTracker } from '../services/subject-tracker';
 import type { NatsServerInfo, NatsConnectionInfo, JetStreamInfo, SubjectData, TimeSeriesDataPoint } from '../types/monitoring';
 import { formatBytes, formatUptime } from '../lib/format';
 
-import { MetricCard } from '../components/monitoring/MetricCards';
 import { useChartColors } from '../components/monitoring/useChartColors';
 import { PerformanceTab } from '../components/monitoring/PerformanceTab';
 import { SystemTab } from '../components/monitoring/SystemTab';
+import { ConnectionsTab } from '../components/monitoring/ConnectionsTab';
+import { SubjectsTab } from '../components/monitoring/SubjectsTab';
 
 const SUBJECT_COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7c7c', '#8dd1e1', '#d084d8', '#ffb347', '#87ceeb', '#98fb98', '#dda0dd'];
 
@@ -89,77 +87,48 @@ export function Monitoring() {
   }, [isConnected]);
 
   if (!isConnected) {
-    return (
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-3xl font-bold">Monitoring</h1>
-          <p className="text-muted-foreground">Connect to NATS server to view real-time metrics</p>
-        </div>
-        <div className="flex flex-col items-center justify-center py-12">
-          <div className="max-w-md" />
-        </div>
-      </div>
-    );
+    return <PageHeader title="Monitoring" description="Connect to a NATS server to view real-time metrics." />;
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Monitoring</h1>
-          <p className="text-muted-foreground">Real-time NATS server metrics and performance data</p>
-        </div>
-        <Badge variant="default" className="bg-state-ok-soft text-state-ok-on-soft">
-          <div className="mr-1 h-2 w-2 rounded-full bg-state-ok animate-pulse" />
-          Live Data
-        </Badge>
-      </div>
+    <>
+      <PageHeader
+        title="Monitoring"
+        description="Real-time server metrics, refreshed every 5 seconds"
+        actions={
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="h-2 w-2 rounded-full bg-state-ok" aria-hidden />
+            Live
+          </span>
+        }
+      />
 
-      {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Messages Processed"
-          value={serverInfo?.in_msgs?.toLocaleString() || '0'}
-          description="Total messages processed"
-          icon={<MessageSquare className="h-4 w-4 text-muted-foreground" />}
-        />
-        <MetricCard
-          title="Active Connections"
-          value={connections?.connections?.length || 0}
-          description="Connected clients"
-          icon={<Users className="h-4 w-4 text-muted-foreground" />}
-        />
-        <MetricCard
-          title="Data In"
-          value={serverInfo ? formatBytes(serverInfo.in_bytes || 0) : '0 B'}
-          description="Total data received"
-          icon={<Activity className="h-4 w-4 text-muted-foreground" />}
-        />
-        <MetricCard
-          title="Uptime"
-          value={serverInfo?.uptime ? formatUptime(serverInfo.uptime) : '0s'}
-          description="Server availability"
-          icon={<Clock className="h-4 w-4 text-muted-foreground" />}
-        />
-      </div>
+      <StatStrip
+        stats={[
+          { label: 'Messages processed', value: serverInfo?.in_msgs?.toLocaleString() || '0' },
+          { label: 'Connections', value: (connections?.connections?.length || 0).toLocaleString() },
+          { label: 'Data in', value: serverInfo ? formatBytes(serverInfo.in_bytes || 0) : '0 B' },
+          { label: 'Uptime', value: serverInfo?.uptime ? formatUptime(serverInfo.uptime) : '0s' },
+        ]}
+      />
 
       <Tabs
         defaultValue={localStorage.getItem('nats-ui-monitoring-tab') || 'performance'}
         onValueChange={(v) => localStorage.setItem('nats-ui-monitoring-tab', v)}
-        className="space-y-4"
+        className="gap-4"
       >
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="performance">Performance</TabsTrigger>
-          <TabsTrigger value="connections">Connections</TabsTrigger>
-          <TabsTrigger value="subjects">Subjects</TabsTrigger>
-          <TabsTrigger value="system">System</TabsTrigger>
+        <TabsList>
+          <TabsTrigger value="performance" className="px-3">Performance</TabsTrigger>
+          <TabsTrigger value="connections" className="px-3">Connections</TabsTrigger>
+          <TabsTrigger value="subjects" className="px-3">Subjects</TabsTrigger>
+          <TabsTrigger value="system" className="px-3">System</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="performance" className="space-y-4">
+        <TabsContent value="performance">
           <PerformanceTab timeSeriesData={timeSeriesData} colors={colors} />
         </TabsContent>
 
-        <TabsContent value="connections" className="space-y-4">
+        <TabsContent value="connections">
           <ConnectionsTab
             timeSeriesData={timeSeriesData}
             connections={connections}
@@ -168,11 +137,11 @@ export function Monitoring() {
           />
         </TabsContent>
 
-        <TabsContent value="subjects" className="space-y-4">
+        <TabsContent value="subjects">
           <SubjectsTab subjectData={subjectData} colors={colors} />
         </TabsContent>
 
-        <TabsContent value="system" className="space-y-4">
+        <TabsContent value="system">
           <SystemTab
             serverInfo={serverInfo}
             jetStreamInfo={jetStreamInfo}
@@ -182,119 +151,6 @@ export function Monitoring() {
           />
         </TabsContent>
       </Tabs>
-    </div>
-  );
-}
-
-/** Connections tab - inline since it's small and uses many shared imports */
-function ConnectionsTab({ timeSeriesData, connections, serverInfo, colors }: {
-  timeSeriesData: TimeSeriesDataPoint[];
-  connections: NatsConnectionInfo | null;
-  serverInfo: NatsServerInfo | null;
-  colors: ReturnType<typeof useChartColors>;
-}) {
-  const hasData = timeSeriesData.length >= 2;
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Card>
-        <CardHeader className="pb-0">
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Users className="h-4 w-4" />
-            Connection Activity
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Connection count over time
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {hasData ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={timeSeriesData}>
-                <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
-                <XAxis dataKey="time" tick={{ fill: colors.text, fontSize: 12 }} />
-                <YAxis tick={{ fill: colors.text, fontSize: 12 }} />
-                <Tooltip contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
-                <Line type="monotone" dataKey="connections" stroke={colors.connections} strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex items-center justify-center h-[220px] text-sm text-muted-foreground">
-              Collecting data...
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-0">
-          <CardTitle className="text-sm">Connection Details</CardTitle>
-          <CardDescription className="text-xs">
-            Current connection information
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {connections?.connections ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Total Connections</span>
-                <Badge variant="default">{connections.connections.length}</Badge>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Total Subscriptions</span>
-                <span className="text-sm">{serverInfo?.subscriptions ?? 0}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Slow Consumers</span>
-                <span className="text-sm">{serverInfo?.slow_consumers ?? 0}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Max Connections</span>
-                <span className="text-sm">{serverInfo?.max_connections ?? 'Unlimited'}</span>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No connection data available</p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-/** Subjects tab - inline since it's small */
-function SubjectsTab({ subjectData, colors }: {
-  subjectData: SubjectData[];
-  colors: ReturnType<typeof useChartColors>;
-}) {
-  return (
-    <Card>
-      <CardHeader className="pb-0">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Database className="h-4 w-4" />
-          Subject Activity
-        </CardTitle>
-        <CardDescription className="text-xs">
-          Message distribution across subjects
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {subjectData.length > 0 ? (
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={subjectData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
-              <XAxis dataKey="name" tick={{ fill: colors.text, fontSize: 12 }} />
-              <YAxis tick={{ fill: colors.text, fontSize: 12 }} />
-              <Tooltip contentStyle={{ backgroundColor: colors.tooltip.bg, borderColor: colors.tooltip.border, borderRadius: 8 }} />
-              <Bar dataKey="messages" fill={colors.bar} />
-            </BarChart>
-          </ResponsiveContainer>
-        ) : (
-          <div className="flex items-center justify-center h-[280px] text-sm text-muted-foreground">
-            No subject activity yet
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    </>
   );
 }

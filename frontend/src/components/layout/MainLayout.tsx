@@ -18,6 +18,7 @@ import {
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbPage,
+  BreadcrumbSeparator,
 } from '../ui/breadcrumb';
 import { Separator } from '../ui/separator';
 import {
@@ -33,7 +34,6 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from '../ui/sidebar';
-import { Badge } from '../ui/badge';
 import { NavMain, type NavItem } from './nav-main';
 import { NavUser } from './nav-user';
 import { useNats } from '../../hooks/useNats';
@@ -130,7 +130,7 @@ export function MainLayout() {
       </Sidebar>
 
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator
@@ -139,35 +139,19 @@ export function MainLayout() {
             />
             <Breadcrumb>
               <BreadcrumbList>
+                <BreadcrumbItem className="text-muted-foreground">NATS UI</BreadcrumbItem>
+                <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   <BreadcrumbPage>{currentPage}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <div className="ml-auto pr-4">
-            <Badge
-              variant={
-                status === 'connected'
-                  ? 'default'
-                  : status === 'error'
-                    ? 'destructive'
-                    : 'outline'
-              }
-              className={
-                status === 'connected'
-                  ? 'bg-state-ok-soft text-state-ok-on-soft'
-                  : ''
-              }
-            >
-              NATS: {getStatusText(status)}
-            </Badge>
-          </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+        <main className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-8 px-4 py-6 md:px-8 md:py-8">
           <Outlet />
-        </div>
+        </main>
       </SidebarInset>
       <CommandPalette />
     </SidebarProvider>

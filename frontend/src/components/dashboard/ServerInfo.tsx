@@ -1,52 +1,44 @@
-import { Server } from 'lucide-react';
-
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Badge } from '../ui/badge';
+import { formatBytes } from '../../lib/format';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
+import { GRID_DIVIDERS } from '../page/StatStrip';
+import { cn } from '@/lib/utils';
 
 interface ServerInfoProps {
   serverInfo: Record<string, unknown> | null;
 }
 
-/** Server identity; JetStream usage lives in JetStreamUsageCard. */
-export function ServerInfo({ serverInfo }: ServerInfoProps) {
-  return (
-    <>
-      {/* Server Information */}
-      {serverInfo && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Server className="h-5 w-5" />
-              Server Information
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Server ID</p>
-                <p className="font-mono text-sm truncate" title={String(serverInfo.server_id || '')}>
-                  {String(serverInfo.server_id || 'Unknown')}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Version</p>
-                <p className="font-mono text-sm">{String(serverInfo.version || 'Unknown')}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Go Version</p>
-                <p className="font-mono text-sm">{String(serverInfo.go || 'Unknown')}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">JetStream</p>
-                <Badge variant={serverInfo.jetstream !== undefined ? 'default' : 'secondary'}>
-                  {serverInfo.jetstream !== undefined ? 'Enabled' : 'Disabled'}
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+function field(info: Record<string, unknown>, key: string): string {
+  const value = info[key];
+  return value === undefined || value === null || value === '' ? '—' : String(value);
+}
 
-    </>
+/** Server identity; health and JetStream state live in their own sections. */
+export function ServerInfo({ serverInfo }: ServerInfoProps) {
+  if (!serverInfo) return null;
+
+  const named = serverInfo.server_name && serverInfo.server_name !== serverInfo.server_id;
+  const rows: [string, string][] = [
+    ...(named ? [['Server name', field(serverInfo, 'server_name')] as [string, string]] : []),
+    ['Server ID', field(serverInfo, 'server_id')],
+    ['Version', field(serverInfo, 'version')],
+    ['Go', field(serverInfo, 'go')],
+    ['Host', `${field(serverInfo, 'host')}:${field(serverInfo, 'port')}`],
+    ['Max payload', typeof serverInfo.max_payload === 'number' ? formatBytes(serverInfo.max_payload) : '—'],
+  ];
+
+  return (
+    <Section title="Server">
+      <Panel>
+        <dl className="grid sm:grid-cols-2 lg:grid-cols-3">
+          {rows.map(([label, value]) => (
+            <div key={label} className={cn("min-w-0 px-5 py-3", GRID_DIVIDERS)}>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="mt-0.5 truncate font-mono text-[13px]" title={value}>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+    </Section>
   );
 }

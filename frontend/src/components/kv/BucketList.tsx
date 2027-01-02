@@ -1,75 +1,78 @@
-import { Database, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, MoreHorizontal, Trash2 } from 'lucide-react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '../ui/dialog';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
+import { Panel } from '../page/Panel';
+import { Section } from '../page/Section';
 
 interface BucketListProps {
   buckets: string[];
   onDeleteBucket: (bucket: string) => Promise<void>;
+  /** Start watching a bucket; omitted while a watch is already open. */
+  onWatch?: (bucket: string) => void;
 }
 
-export function BucketList({ buckets, onDeleteBucket }: BucketListProps) {
+export function BucketList({ buckets, onDeleteBucket, onWatch }: BucketListProps) {
+  const [toDelete, setToDelete] = useState<string | null>(null);
+
   if (buckets.length === 0) {
     return null;
   }
 
   return (
-    <Card className="mb-6 flex-shrink-0">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Database className="h-5 w-5" />
-          Buckets ({buckets.length})
-        </CardTitle>
-        <CardDescription>
-          Manage your KV buckets
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap gap-2">
-          {buckets.map(bucket => (
-            <div key={bucket} className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
-              <span className="text-sm font-medium">{bucket}</span>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    <Trash2 className="h-3 w-3" />
+    <Section title="Buckets" meta={buckets.length}>
+      <Panel>
+        <ul className="divide-y">
+          {buckets.map((bucket) => (
+            <li key={bucket} className="flex items-center justify-between gap-3 px-4 py-2">
+              <span className="truncate text-sm font-medium">{bucket}</span>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {onWatch && (
+                  <Button variant="ghost" size="sm" onClick={() => onWatch(bucket)} aria-label={`Watch ${bucket}`}>
+                    <Eye className="mr-1.5 h-3.5 w-3.5" /> Watch
                   </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Delete Bucket</DialogTitle>
-                    <DialogDescription>
-                      Are you sure you want to delete bucket &quot;{bucket}&quot;? This will permanently delete all keys in this bucket and cannot be undone.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <DialogFooter>
-                    <Button variant="outline">Cancel</Button>
-                    <Button
-                      onClick={() => onDeleteBucket(bucket)}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    >
-                      Delete
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="size-8" aria-label={`More actions for ${bucket}`}>
+                      <MoreHorizontal className="h-4 w-4" />
                     </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </div>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(bucket)}>
+                      <Trash2 className="h-4 w-4" />Delete bucket…
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </li>
           ))}
-        </div>
-      </CardContent>
-    </Card>
+        </ul>
+      </Panel>
+
+      <Dialog open={toDelete !== null} onOpenChange={(open) => { if (!open) setToDelete(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete bucket</DialogTitle>
+            <DialogDescription>
+              Delete bucket &ldquo;{toDelete}&rdquo;? This permanently deletes all keys in it and cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setToDelete(null)}>Cancel</Button>
+            <Button variant="destructive"
+              onClick={() => { if (toDelete) void onDeleteBucket(toDelete); setToDelete(null); }}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Section>
   );
 }

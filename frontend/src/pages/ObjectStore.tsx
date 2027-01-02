@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect } from 'react';
-import { FileBox } from 'lucide-react';
+import { FileBox, Plus } from 'lucide-react';
 
-import { Card, CardContent } from '../components/ui/card';
+import { Button } from '../components/ui/button';
+import { EmptyState } from '../components/page/EmptyState';
+import { PageHeader } from '../components/page/PageHeader';
+import { Panel } from '../components/page/Panel';
 import { useNats } from '../hooks/useNats';
 import { toast } from 'sonner';
 import {
@@ -180,32 +183,22 @@ export function ObjectStore() {
   );
 
   if (!isConnected) {
-    return (
-      <div className="h-full flex flex-col p-4">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">Object Store</h1>
-            <p className="text-muted-foreground">
-              Connect to NATS server to manage object storage
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+    return <PageHeader title="Object Store" description="Connect to a NATS server to manage object storage." />;
   }
 
   return (
-    <div className="h-full flex flex-col p-4">
-      <div className="flex items-center justify-between mb-4 flex-shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold">Object Store</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage NATS JetStream object storage buckets and objects
-          </p>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        title="Object Store"
+        description="Manage NATS JetStream object storage buckets and objects"
+        actions={
+          <Button onClick={() => setIsCreateBucketOpen(true)}>
+            <Plus className="mr-1.5 h-4 w-4" /> Create bucket
+          </Button>
+        }
+      />
 
-      <div className="flex-1 lg:grid lg:grid-cols-12 gap-4 lg:min-h-0 lg:max-h-[calc(100vh-10rem)]">
+      <div className="flex-1 gap-6 lg:grid lg:min-h-[480px] lg:max-h-[calc(100vh-12rem)] lg:grid-cols-12">
         {/* Bucket list -- 3 cols */}
         <div className="lg:col-span-3 flex flex-col min-h-0 mb-4 lg:mb-0">
           <BucketList
@@ -214,7 +207,6 @@ export function ObjectStore() {
             isLoading={loadingBuckets}
             onSelect={handleSelectBucket}
             onRefresh={fetchBuckets}
-            onCreateBucket={() => setIsCreateBucketOpen(true)}
             onDeleteBucket={handleDeleteBucket}
           />
         </div>
@@ -222,20 +214,13 @@ export function ObjectStore() {
         {/* Object list -- 9 cols */}
         <div className="lg:col-span-9 flex flex-col min-h-0">
           {!selectedBucket ? (
-            <Card className="flex-1 flex flex-col">
-              <CardContent className="flex-1 flex items-center justify-center p-8">
-                <div className="text-center space-y-3">
-                  <FileBox className="h-10 w-10 mx-auto text-muted-foreground/50" />
-                  <div className="space-y-1">
-                    <h3 className="text-sm font-semibold">Select a Bucket</h3>
-                    <p className="text-xs text-muted-foreground max-w-[280px] mx-auto">
-                      Choose a bucket from the list to view and manage its
-                      objects
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <Panel className="flex flex-1 items-center justify-center">
+              <EmptyState
+                icon={FileBox}
+                title="Select a bucket"
+                description="Choose a bucket from the list to view and manage its objects."
+              />
+            </Panel>
           ) : (
             <ObjectList
               bucketName={selectedBucket}
@@ -270,6 +255,6 @@ export function ObjectStore() {
         onOpenChange={(open) => !open && setInfoObject(null)}
         object={infoObject}
       />
-    </div>
+    </>
   );
 }
