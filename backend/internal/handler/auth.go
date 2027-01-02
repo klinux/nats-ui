@@ -92,8 +92,12 @@ func refuseLockedOut(c *gin.Context, retry time.Duration) {
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {
-	user, _ := c.Get("user")
-	c.JSON(http.StatusOK, gin.H{"username": user})
+	user, ok := c.Get("user")
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "no session"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"username": user, "role": middleware.Role(c)})
 }
 
 // StreamTicket issues a short-lived, SSE-scoped ticket for the caller.
