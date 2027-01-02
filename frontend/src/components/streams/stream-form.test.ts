@@ -66,3 +66,22 @@ describe('createStreamSchema', () => {
     expect(parse({ subjects: '', mirror: 'orders-v2_B' }).success).toBe(true);
   });
 });
+
+// JetStream encodes "unlimited" as -1: a stream made with the CLI defaults has
+// max msgs and max bytes of -1, and the form refused to save it.
+describe('unlimited limits', () => {
+  const issue = (over: Partial<CreateStreamFormData>) => {
+    const r = createStreamSchema.safeParse({ ...base, ...over });
+    return r.success ? null : r.error.issues[0]?.path[0];
+  };
+
+  it('accepts -1 for max messages and max bytes', () => {
+    expect(issue({ maxMsgs: -1, maxBytes: -1 })).toBeNull();
+  });
+
+  it('rejects anything below -1, and a negative max age', () => {
+    expect(issue({ maxMsgs: -2 })).toBe('maxMsgs');
+    expect(issue({ maxBytes: -10 })).toBe('maxBytes');
+    expect(issue({ maxAge: -1 })).toBe('maxAge');
+  });
+});

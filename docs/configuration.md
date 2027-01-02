@@ -60,7 +60,7 @@ Full lifecycle management for JetStream streams.
   - Name and subject patterns (supports wildcards like `orders.>`)
   - Retention policy: `limits` (default), `interest`, or `workqueue`
   - Storage type: `file` (persistent) or `memory` (fast)
-  - Limits: max messages, max bytes, max age (TTL)
+  - Limits: max messages and max bytes (`-1` = unlimited), max age (TTL, `0` = forever)
   - Replication factor for clustered setups
 - **Edit** a stream from its actions menu: subjects, description, limits,
   replicas, sources, and retention between `limits` and `interest`. Storage,

@@ -60,3 +60,10 @@ describe('buildStreamUpdate', () => {
     });
   });
 });
+
+describe('unlimited limits round-trip', () => {
+  it('sends -1 limits back unchanged', () => {
+    const update = buildStreamUpdate(streamFormFromInfo({ ...ORDERS, maxMsgs: -1, maxBytes: -1, maxAge: 0 }));
+    expect(update).toMatchObject({ maxMsgs: -1, maxBytes: -1, maxAge: 0 });
+  });
+});

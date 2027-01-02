@@ -138,11 +138,11 @@ export function StreamDialog({ open, onOpenChange, onSubmit, stream }: StreamDia
             <TabsContent value="limits" className="space-y-4">
               <div className="grid gap-4">
                 <div className="grid grid-cols-2 gap-4">
-                  <FormField label="Max Messages" error={errors.maxMsgs?.message}>
-                    {(id) => <Input id={id} type="number" min="0" {...form.register('maxMsgs', { valueAsNumber: true })} />}
+                  <FormField label="Max Messages (-1 = unlimited)" error={errors.maxMsgs?.message}>
+                    {(id) => <Input id={id} type="number" min="-1" {...form.register('maxMsgs', { valueAsNumber: true })} />}
                   </FormField>
-                  <FormField label="Max Bytes" error={errors.maxBytes?.message}>
-                    {(id) => <Input id={id} type="number" min="0" {...form.register('maxBytes', { valueAsNumber: true })} />}
+                  <FormField label="Max Bytes (-1 = unlimited)" error={errors.maxBytes?.message}>
+                    {(id) => <Input id={id} type="number" min="-1" {...form.register('maxBytes', { valueAsNumber: true })} />}
                   </FormField>
                 </div>
                 <div className="grid grid-cols-2 gap-4">

@@ -119,4 +119,63 @@ describe('StreamDialog, editing', () => {
 
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('nats: timeout')));
   });
+
+  it('saves a stream with unlimited limits, keeping them unlimited', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    edit(onSubmit, { ...ORDERS, maxMsgs: -1, maxBytes: -1, maxAge: 0 });
+
+    await user.type(screen.getByLabelText(/Description/), 'all orders');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ maxMsgs: -1, maxBytes: -1, maxAge: 0, description: 'all orders' });
+  });
+
+  it('labels the limits with their unlimited value', async () => {
+    const user = userEvent.setup();
+    edit(vi.fn());
+    await user.click(screen.getByRole('tab', { name: /Limits/ }));
+
+    expect(screen.getByLabelText(/Max Messages \(-1 = unlimited\)/)).toHaveValue(10);
+    expect(screen.getByLabelText(/Max Bytes \(-1 = unlimited\)/)).toHaveValue(20);
+  });
+
+  // The Save click looked like it did nothing: the broken rule was on a tab
+  // that was not showing.
+  it('shows a rule broken on another tab instead of doing nothing', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    edit(onSubmit);
+
+    await user.click(screen.getByRole('tab', { name: /Limits/ }));
+    await user.clear(screen.getByLabelText(/Max Messages/));
+    await user.type(screen.getByLabelText(/Max Messages/), '-5');
+    await user.click(screen.getByRole('tab', { name: 'Basic' }));
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText(/-1 \(unlimited\) or more/)).toBeVisible();
+    expect(screen.getByRole('tab', { name: /Limits/ })).toHaveAttribute('aria-selected', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('StreamDialog, creating with unlimited limits', () => {
+  it('accepts -1 for max messages and max bytes', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(<StreamDialog open onOpenChange={() => {}} onSubmit={onSubmit} />);
+
+    await user.type(screen.getByLabelText('Stream Name'), 'LOGS');
+    await user.type(screen.getByLabelText(/Subjects/), 'logs.>');
+    await user.click(screen.getByRole('tab', { name: /Limits/ }));
+    for (const label of [/Max Messages/, /Max Bytes/]) {
+      await user.clear(screen.getByLabelText(label));
+      await user.type(screen.getByLabelText(label), '-1');
+    }
+    await user.click(screen.getByRole('button', { name: 'Create Stream' }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ maxMsgs: -1, maxBytes: -1 });
+  });
 });
