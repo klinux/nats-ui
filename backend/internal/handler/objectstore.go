@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nats-io/nats.go/jetstream"
 
+	"nats-ui-backend/internal/audit"
 	natsclient "nats-ui-backend/internal/nats"
 )
 
@@ -109,6 +110,7 @@ func (h *ObjectStoreHandler) CreateBucket(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	audit.SetResource(c, "bucket", req.Name)
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
