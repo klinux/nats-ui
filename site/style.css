@@ -1,0 +1,146 @@
+/* NATS UI landing page. Colours follow the product: its blue accent over
+   plain white (or deep ink at night), with Inter as in the app. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0c111b);
+  --ink: light-dark(#101828, #e8ecf4);
+  --muted: light-dark(#555f73, #a3adbf);
+  --line: light-dark(#e4e8ef, #222b3b);
+  --tint: light-dark(#f3f6fc, #121a28);
+  --accent: light-dark(#2e5fd1, #7ea3f5);
+  --on-accent: light-dark(#ffffff, #0c111b);
+  --field: light-dark(#2e5fd1, #1c3a80);
+  --code-bg: light-dark(#0f1729, #070b12);
+  --code-ink: #e6ebf5;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16.5px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: clip;
+}
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--accent); }
+code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
+h1, h2, h3 { line-height: 1.1; margin: 0; letter-spacing: -0.02em; }
+h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 650; }
+h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Bands run edge to edge; their padding keeps the content in one centred
+   1240px column, so every heading, lead and grid shares the same left edge. */
+.band {
+  --gutter: max(5vw, 16px, calc((100vw - 1240px) / 2));
+  padding-block: clamp(48px, 7vw, 104px);
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+}
+.section-lead { color: var(--muted); font-size: 18px; max-width: 62ch; margin: 14px 0 40px; }
+
+/* Navigation */
+.nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 24px;
+  padding-block: 14px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 650; }
+.nav nav { display: flex; gap: 22px; margin-left: auto; }
+.nav nav a { color: var(--muted); text-decoration: none; font-size: 15px; }
+.nav nav a:hover { color: var(--ink); }
+@media (max-width: 720px) { .nav nav { display: none; } .nav .btn { margin-left: auto; } }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 20px; border-radius: 10px;
+  font-weight: 600; font-size: 15px; text-decoration: none;
+  border: 1px solid transparent; transition: background-color .15s, border-color .15s;
+}
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+.btn.ghost { color: var(--ink); border-color: var(--line); background: var(--bg); }
+.btn.ghost:hover { border-color: var(--muted); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Hero: the product itself is the picture, set on a field of its accent
+   colour that runs to the screen edges. */
+.hero {
+  display: grid; gap: clamp(36px, 5vw, 64px);
+  padding-bottom: 0;
+  position: relative; isolation: isolate;
+}
+/* The field sits behind the lower part of the screenshot only, sized from the
+   screenshot's own height (16:10), so it never runs under the text above. */
+.hero::before {
+  content: ""; position: absolute; inset: auto 0 0 0; z-index: -1;
+  height: calc(min(100vw - 2 * var(--gutter), 1180px) * 0.36);
+  background: var(--field);
+}
+.hero-copy { text-align: center; max-width: 780px; margin-inline: auto; }
+.hero h1 { font-size: clamp(38px, 5.6vw, 64px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.03; }
+.lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); margin: 22px auto 0; max-width: 60ch; }
+.cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+.fine { color: var(--muted); font-size: 14px; margin-top: 20px; }
+.shot { margin: 0; }
+.shot img {
+  border-radius: 12px; border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgb(16 24 40 / .06), 0 24px 60px -12px rgb(16 24 40 / .28);
+}
+.hero-shot { width: 100%; max-width: 1180px; margin-inline: auto; margin-bottom: clamp(-120px, -8vw, -40px); position: relative; }
+.hero + .band { padding-top: calc(clamp(48px, 7vw, 104px) + clamp(40px, 8vw, 120px)); }
+
+/* Features */
+.features {
+  display: grid; gap: 36px 40px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.features article { border-top: 1px solid var(--line); padding-top: 20px; }
+.features p { color: var(--muted); margin: 8px 0 0; }
+
+/* Picture beside its explanation */
+.split { display: grid; gap: clamp(32px, 5vw, 72px); align-items: center; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.split p { color: var(--muted); font-size: 18px; margin-top: 16px; }
+@media (max-width: 880px) { .split { grid-template-columns: minmax(0, 1fr); } }
+
+/* Security */
+.tint { background: var(--tint); }
+.facts {
+  list-style: none; padding: 0; display: grid; gap: 28px 40px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.facts li { color: var(--muted); padding-left: 18px; border-left: 2px solid var(--accent); }
+.facts strong { color: var(--ink); display: block; font-weight: 600; margin-bottom: 4px; }
+
+/* Install */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tabs button {
+  min-height: 44px; padding: 0 18px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 500;
+  border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer;
+}
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.code { position: relative; background: var(--code-bg); border-radius: 12px; color: var(--code-ink); }
+.code pre { margin: 0; padding: 56px 24px 24px; overflow-x: auto; font: 14.5px/1.7 var(--mono); }
+.code code { font-size: inherit; overflow-wrap: normal; }
+.code .note { margin: 0; padding: 0 24px 22px; color: #a3adbf; font-size: 14px; }
+.copy {
+  position: absolute; top: 12px; right: 12px; min-height: 36px; padding: 0 14px;
+  border-radius: 8px; border: 1px solid #2c3850; background: #151e30; color: var(--code-ink);
+  font: 500 13px Inter, sans-serif; cursor: pointer;
+}
+.copy:hover { background: #1d2840; }
+.after { color: var(--muted); margin-top: 22px; }
+
+/* Footer */
+.foot { border-top: 1px solid var(--line); padding-block: 40px; display: grid; gap: 14px; }
+.foot > * { margin: 0; }
+.foot p { color: var(--muted); font-size: 14px; max-width: 80ch; }
+.foot nav { display: flex; gap: 20px; font-size: 14px; }
+.foot nav a { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
