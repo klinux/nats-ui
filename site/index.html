@@ -130,8 +130,7 @@ docker compose up -d   # NATS with JetStream included</code></pre>
       </div>
       <div class="code" role="tabpanel" id="panel-helm" aria-labelledby="tab-helm" hidden>
         <button class="copy" type="button">Copy</button>
-<pre><code>git clone https://github.com/klinux/nats-ui.git
-helm install nats-ui ./nats-ui/helm/nats-ui \
+<pre><code>helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set config.natsURL=nats://nats.default:4222
 kubectl port-forward svc/nats-ui 8080:8080</code></pre>
         <p class="note">Keep the port-forward running while you use the console. By default, the chart generates a strong admin password and JWT secret on first install and keeps them across upgrades.</p>

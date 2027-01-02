@@ -63,8 +63,11 @@ releases remain on Docker Hub as `klinux/nats-ui`, which receives no new tags.
 
 ### Helm (Kubernetes)
 
+The chart is published to the GitHub Container Registry as an OCI artifact. Add
+`--version X.Y.Z` to pin a release.
+
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set config.natsURL=nats://nats.default:4222 \
   --set secrets.adminPass=changeme \
   --set secrets.jwtSecret=your-secret
@@ -73,7 +76,7 @@ helm install nats-ui ./helm/nats-ui \
 With Ingress:
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set ingress.enabled=true \
   --set ingress.className=nginx \
   --set ingress.hosts[0].host=nats-ui.example.com \
@@ -84,7 +87,7 @@ helm install nats-ui ./helm/nats-ui \
 With Gateway API:
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set gateway.enabled=true \
   --set gateway.parentRefs[0].name=my-gateway \
   --set gateway.hostnames[0]=nats-ui.example.com
@@ -93,7 +96,7 @@ helm install nats-ui ./helm/nats-ui \
 Use `existingSecret` to reference a pre-created Kubernetes secret instead of passing values inline:
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set existingSecret=my-nats-ui-secret
 ```
 
