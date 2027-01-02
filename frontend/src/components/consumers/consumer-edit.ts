@@ -33,20 +33,22 @@ export const CONSUMER_EDIT_FIELDS: readonly ConsumerEditField[] = [
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
-export function consumerFormFromInfo(info: ConsumerInfo): { values: ConsumerEditForm; filterLocked: boolean } {
+export function consumerFormFromInfo(info: ConsumerInfo): { values: ConsumerEditForm; lockedFilters: string[] | null } {
   const config = info.config ?? {};
   const filters = Array.isArray(config.filter_subjects) ? (config.filter_subjects as unknown[]).map(String) : [];
-  const filter = typeof config.filter_subject === 'string' && config.filter_subject ? config.filter_subject : filters.join(', ');
+  // A list is display-only. Keep it out of the single-subject validator and update payload.
+  const lockedFilters = filters.length > 1 ? filters : null;
+  const filter = typeof config.filter_subject === 'string' && config.filter_subject ? config.filter_subject : filters[0];
   const ackWaitNs = num(config.ack_wait);
   return {
     values: {
       description: typeof config.description === 'string' ? config.description : '',
-      filterSubject: filter,
+      filterSubject: lockedFilters ? '' : (filter ?? ''),
       maxDeliver: num(config.max_deliver) > 0 ? num(config.max_deliver) : -1,
       maxAckPending: num(config.max_ack_pending) > 0 ? num(config.max_ack_pending) : -1,
       ackWait: ackWaitNs > 0 ? Math.max(1, Math.round(ackWaitNs / NS_PER_SECOND)) : DEFAULT_ACK_WAIT_SECONDS,
     },
-    filterLocked: filters.length > 1,
+    lockedFilters,
   };
 }
 

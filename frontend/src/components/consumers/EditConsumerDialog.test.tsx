@@ -46,6 +46,22 @@ describe('EditConsumerDialog', () => {
     expect(screen.getByText('new')).toBeInTheDocument();
   });
 
+  it('saves a description without changing multiple read-only filters', async () => {
+    vi.mocked(getConsumer).mockResolvedValue({
+      ...BILLING,
+      config: { description: 'bills', filter_subjects: ['orders.paid', 'orders.refunded'] },
+    });
+    const user = userEvent.setup();
+    const onSaved = open();
+    const filter = await screen.findByLabelText(/Filter Subject/);
+    expect(filter).toHaveAttribute('readonly');
+    expect(filter).toHaveValue('orders.paid, orders.refunded');
+    await user.type(screen.getByLabelText('Description'), '!');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await vi.waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(updateConsumer).toHaveBeenCalledWith('ORDERS', 'billing', { description: 'bills!' });
+  });
+
   it('saves only the settings that changed', async () => {
     const user = userEvent.setup();
     const onSaved = open();

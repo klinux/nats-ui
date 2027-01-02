@@ -24,7 +24,7 @@ export interface ConsumerRef {
 
 interface Loaded {
   values: ConsumerEditForm;
-  filterLocked: boolean;
+  lockedFilters: string[] | null;
   ackPolicy: string;
   deliverPolicy: string;
 }
@@ -54,11 +54,11 @@ export function EditConsumerDialog({ open, target, onOpenChange, onSaved }: Edit
     getConsumer(target.stream, target.name)
       .then((info) => {
         if (cancelled) return;
-        const { values, filterLocked } = consumerFormFromInfo(info);
+        const { values, lockedFilters } = consumerFormFromInfo(info);
         const config = info.config ?? {};
         form.reset(values);
         setLoaded({
-          values, filterLocked,
+          values, lockedFilters,
           ackPolicy: String(config.ack_policy ?? 'explicit'),
           deliverPolicy: String(config.deliver_policy ?? 'all'),
         });
@@ -103,10 +103,12 @@ export function EditConsumerDialog({ open, target, onOpenChange, onSaved }: Edit
             </FormField>
             <FormField
               label="Filter Subject"
-              hint={loaded.filterLocked ? 'This consumer has several filters; edit them with the NATS CLI.' : 'Leave empty to receive every subject of the stream.'}
+              hint={loaded.lockedFilters ? 'This consumer has several filters; edit them with the NATS CLI.' : 'Leave empty to receive every subject of the stream.'}
               error={errors.filterSubject?.message}
             >
-              {(id) => <Input id={id} readOnly={loaded.filterLocked} {...form.register('filterSubject')} />}
+              {(id) => loaded.lockedFilters
+                ? <Input id={id} readOnly value={loaded.lockedFilters.join(', ')} />
+                : <Input id={id} {...form.register('filterSubject')} />}
             </FormField>
             <div className="grid grid-cols-3 gap-4">
               <FormField label="Max Deliver (-1 = unlimited)" error={errors.maxDeliver?.message}>

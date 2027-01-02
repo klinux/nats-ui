@@ -16,7 +16,7 @@ describe('consumerFormFromInfo', () => {
   it('prefills the editable settings, ack wait in seconds', () => {
     expect(consumerFormFromInfo(BILLING)).toEqual({
       values: { description: 'bills', filterSubject: 'orders.paid', maxDeliver: 5, maxAckPending: 1000, ackWait: 30 },
-      filterLocked: false,
+      lockedFilters: null,
     });
   });
 
@@ -28,8 +28,9 @@ describe('consumerFormFromInfo', () => {
   // The form edits a single filter; saving one would drop the others.
   it('locks the filter of a consumer with several', () => {
     const form = consumerFormFromInfo(info({ filter_subjects: ['orders.paid', 'orders.refunded'] }));
-    expect(form.filterLocked).toBe(true);
-    expect(form.values.filterSubject).toBe('orders.paid, orders.refunded');
+    expect(form.lockedFilters).toEqual(['orders.paid', 'orders.refunded']);
+    expect(form.values.filterSubject).toBe('');
+    expect(consumerEditSchema.safeParse(form.values).success).toBe(true);
   });
 });
 
