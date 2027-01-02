@@ -100,6 +100,7 @@ Manage NATS KV buckets and their entries.
 - **Get** a key's value with revision number and creation timestamp
 - **Put** (create or update) a key's value
 - **Delete** a specific key
+- **History** of a key: every revision the bucket keeps (up to its history depth), with puts, deletes and purges. Compare an older value with the current one and restore it, which writes it again as a new revision; the history itself is never rewritten.
 
 ### Messages
 
@@ -625,6 +626,7 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | DELETE | `/api/kv/:bucket` | Delete a bucket |
 | GET | `/api/kv/:bucket/keys` | List keys in a bucket |
 | GET | `/api/kv/:bucket/keys/:key` | Get key value |
+| GET | `/api/kv/:bucket/keys/:key/history` | Revisions of a key, newest first: `[{value, revision, operation, created}]`, where `operation` is `PUT`, `DEL` or `PURGE`. `404` for an unknown bucket or key, `400` for a key outside the KV key rule. |
 | PUT | `/api/kv/:bucket/keys/:key` | Set key value |
 | DELETE | `/api/kv/:bucket/keys/:key` | Delete a key |
 | GET | `/api/kv/:bucket/watch` | Watch key changes over SSE (ticket auth; query: `key`) |
