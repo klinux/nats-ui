@@ -2,7 +2,7 @@ apiVersion: v2
 name: nats-ui
 description: Web interface for NATS JetStream monitoring and management
 type: application
-version: 0.6.0
-appVersion: "0.6.0"
+version: 0.6.1
+appVersion: "0.6.1"
 annotations:
   org.opencontainers.image.source: https://github.com/klinux/nats-ui
