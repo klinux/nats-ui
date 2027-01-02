@@ -613,12 +613,14 @@ docker run -d --name nats-ui \
 
 ### Helm / Kubernetes
 
-The Helm chart is in `helm/nats-ui/`. It creates a Deployment, Service, ConfigMap, and Secret.
+The Helm chart is published to `oci://ghcr.io/klinux/charts/nats-ui` with every
+release (add `--version X.Y.Z` to pin one); its source is in `helm/nats-ui/`. It
+creates a Deployment, Service, ConfigMap, and Secret.
 
 **Basic install:**
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set config.natsURL=nats://nats:4222 \
   --set secrets.adminPass=changeme \
   --set secrets.jwtSecret=your-secret
@@ -627,7 +629,7 @@ helm install nats-ui ./helm/nats-ui \
 **With Ingress:**
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set ingress.enabled=true \
   --set ingress.className=nginx \
   --set "ingress.hosts[0].host=nats-ui.example.com" \
@@ -638,7 +640,7 @@ helm install nats-ui ./helm/nats-ui \
 **With Gateway API:**
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set gateway.enabled=true \
   --set "gateway.parentRefs[0].name=my-gateway" \
   --set "gateway.hostnames[0]=nats-ui.example.com"
@@ -679,7 +681,7 @@ ingress:
 ```
 
 ```bash
-helm install nats-ui ./helm/nats-ui -f values-production.yaml
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui -f values-production.yaml
 ```
 
 **Using an existing Kubernetes Secret:**
@@ -687,7 +689,7 @@ helm install nats-ui ./helm/nats-ui -f values-production.yaml
 If you manage secrets externally (e.g. Sealed Secrets, External Secrets Operator), create a secret with the required keys and reference it:
 
 ```bash
-helm install nats-ui ./helm/nats-ui \
+helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui \
   --set existingSecret=my-nats-ui-secret
 ```
 
