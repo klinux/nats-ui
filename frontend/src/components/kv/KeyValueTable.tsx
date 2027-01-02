@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Download, Edit3, Key, MoreHorizontal, Search, Trash2 } from 'lucide-react';
+import { Download, Edit3, History, Key, MoreHorizontal, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '../ui/button';
@@ -10,13 +10,14 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '../ui/dialog';
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '../ui/dropdown-menu';
 import { TableRowSkeleton } from '../ui/skeletons';
 import { EmptyState } from '../page/EmptyState';
 import { Section } from '../page/Section';
 import { TablePanel } from '../page/TablePanel';
 
+import { KeyHistorySheet } from './KeyHistorySheet';
 import type { KVEntry } from './types';
 
 interface KeyValueTableProps {
@@ -30,15 +31,18 @@ interface KeyValueTableProps {
   onBucketFilterChange: (bucket: string) => void;
   onEdit: (entry: KVEntry) => void;
   onDelete: (key: string, bucket: string) => Promise<void>;
+  /** Writes an older value back as a new revision. */
+  onRestore: (entry: KVEntry, value: string) => Promise<void>;
 }
 
 const COLUMNS = ['Key', 'Value', 'Bucket', 'Revision', 'Updated'];
 
 export function KeyValueTable({
   entries, filteredEntries, buckets, loading, searchTerm, selectedBucket,
-  onSearchChange, onBucketFilterChange, onEdit, onDelete,
+  onSearchChange, onBucketFilterChange, onEdit, onDelete, onRestore,
 }: KeyValueTableProps) {
   const [toDelete, setToDelete] = useState<KVEntry | null>(null);
+  const [historyOf, setHistoryOf] = useState<KVEntry | null>(null);
 
   const handleExport = useCallback(() => {
     const exportData = filteredEntries.reduce((acc, entry) => {
@@ -147,6 +151,10 @@ export function KeyValueTable({
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setHistoryOf(entry)}>
+                              <History className="h-4 w-4" />History
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(entry)}>
                               <Trash2 className="h-4 w-4" />Delete key…
                             </DropdownMenuItem>
@@ -160,6 +168,8 @@ export function KeyValueTable({
           </Table>
         )}
       </TablePanel>
+
+      <KeyHistorySheet entry={historyOf} onClose={() => setHistoryOf(null)} onRestore={onRestore} />
 
       <Dialog open={toDelete !== null} onOpenChange={(open) => { if (!open) setToDelete(null); }}>
         <DialogContent>
