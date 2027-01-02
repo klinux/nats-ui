@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
@@ -48,6 +49,14 @@ jobs:
           sed -i "s/^appVersion:.*/appVersion: \"$VERSION\"/" helm/nats-ui/Chart.yaml
           helm package helm/nats-ui -d .helm-packages
 
+      - name: Push chart to GitHub Container Registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io \
+            --username "${{ github.actor }}" --password-stdin
+          # Registry paths must be lowercase.
+          OWNER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          helm push ".helm-packages/nats-ui-${{ steps.version.outputs.version }}.tgz" "oci://ghcr.io/$OWNER/charts"
+
       - name: Update package.json version
         run: |
           VERSION="${{ steps.version.outputs.version }}"
@@ -81,11 +90,11 @@ jobs:
 
             ## Helm
 
-            Download the chart from the release assets, then:
-
             ```bash
-            helm install nats-ui nats-ui-${{ steps.version.outputs.version }}.tgz
+            helm install nats-ui oci://ghcr.io/klinux/charts/nats-ui --version ${{ steps.version.outputs.version }}
             ```
+
+            The packaged chart is also attached to this release.
           files: |
             .helm-packages/*.tgz
           generate_release_notes: false
