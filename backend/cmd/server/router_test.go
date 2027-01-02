@@ -15,6 +15,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/handler"
 	"nats-ui-backend/internal/middleware"
@@ -39,6 +40,12 @@ func testServerWithConfig(t *testing.T, rateLimitRPS string) (*httptest.Server, 
 // testServerWith boots the route table with a config adjusted by tune.
 func testServerWith(t *testing.T, tune func(*config.Config)) (*httptest.Server, *middleware.AuthMiddleware, *natsclient.Client) {
 	t.Helper()
+	return testServerAudited(t, tune, audit.New(io.Discard, nil, ""))
+}
+
+// testServerAudited boots the route table with the given audit logger.
+func testServerAudited(t *testing.T, tune func(*config.Config), auditLog *audit.Logger) (*httptest.Server, *middleware.AuthMiddleware, *natsclient.Client) {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 
 	nc := testutil.StartNATS(t)
@@ -62,6 +69,7 @@ func testServerWith(t *testing.T, tune func(*config.Config)) (*httptest.Server, 
 		handler.NewObjectStoreHandler(nc, cfg.MaxUploadBytes()),
 		handler.NewMessagesHandler(nc),
 		handler.NewBenchHandler(nc),
+		auditLog,
 	)
 
 	srv := httptest.NewServer(r)
