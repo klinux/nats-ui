@@ -92,7 +92,9 @@ func newRouter(
 	}
 
 	// Protected routes
-	protected := api.Group("", auth.RequireAuth())
+	// Viewers may read everything; the stream ticket is a POST but only opens
+	// live (read-only) views.
+	protected := api.Group("", auth.RequireAuth(), middleware.ReadOnlyForViewers("/api/auth/stream-ticket"))
 	{
 		protected.GET("/auth/me", authH.Me)
 		protected.POST("/auth/stream-ticket", authH.StreamTicket)

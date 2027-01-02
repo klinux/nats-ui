@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { RefreshCw, Search, Trash2 } from 'lucide-react';
 
 import { Panel } from '../page/Panel';
+import { WriteOnly } from '../page/WriteOnly';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Input } from '../ui/input';
@@ -112,16 +113,18 @@ export function BucketList({
                       <span>{bucket.chunks} chunks</span>
                     </div>
                   </button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 flex-shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => setDeleteTarget(bucket.name)}
-                    aria-label={`Delete bucket ${bucket.name}`}
-                    title="Delete bucket"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
+                  <WriteOnly>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 flex-shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => setDeleteTarget(bucket.name)}
+                      aria-label={`Delete bucket ${bucket.name}`}
+                      title="Delete bucket"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </WriteOnly>
                 </div>
               );
             })
