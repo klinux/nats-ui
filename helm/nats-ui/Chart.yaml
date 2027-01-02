@@ -4,3 +4,5 @@ description: Web interface for NATS JetStream monitoring and management
 type: application
 version: 0.6.0
 appVersion: "0.6.0"
+annotations:
+  org.opencontainers.image.source: https://github.com/klinux/nats-ui
