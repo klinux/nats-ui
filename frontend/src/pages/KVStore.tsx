@@ -11,6 +11,7 @@ import { KeyValueTable } from '../components/kv/KeyValueTable';
 import { KVWatchPanel } from '../components/kv/KVWatchPanel';
 import { KVStatsCards } from '../components/kv/KVStatsCards';
 import type { KVEntry, KVFormData, BucketFormData } from '../components/kv/types';
+import { WriteOnly } from '../components/page/WriteOnly';
 
 export function KVStore() {
   const { connection, isConnected } = useNats();
@@ -179,22 +180,26 @@ export function KVStore() {
         description="Manage NATS JetStream key-value storage"
         actions={
           <>
-            <CreateBucketDialog
-              open={isCreateBucketOpen}
-              onOpenChange={setIsCreateBucketOpen}
-              onSubmit={handleCreateBucket}
-            />
-            <EditKeyDialog
-              open={isCreateOpen}
-              onOpenChange={setIsCreateOpen}
-              isEditMode={isEditMode}
-              selectedEntry={selectedEntry}
-              buckets={buckets}
-              currentBucket={currentBucket}
-              onCurrentBucketChange={setCurrentBucket}
-              onSubmit={handleCreateOrUpdate}
-              onClose={handleEditDialogClose}
-            />
+            <WriteOnly>
+              <CreateBucketDialog
+                open={isCreateBucketOpen}
+                onOpenChange={setIsCreateBucketOpen}
+                onSubmit={handleCreateBucket}
+              />
+            </WriteOnly>
+            <WriteOnly>
+              <EditKeyDialog
+                open={isCreateOpen}
+                onOpenChange={setIsCreateOpen}
+                isEditMode={isEditMode}
+                selectedEntry={selectedEntry}
+                buckets={buckets}
+                currentBucket={currentBucket}
+                onCurrentBucketChange={setCurrentBucket}
+                onSubmit={handleCreateOrUpdate}
+                onClose={handleEditDialogClose}
+              />
+            </WriteOnly>
           </>
         }
       />

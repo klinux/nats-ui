@@ -1,5 +1,6 @@
+import { useNatsStore } from '@/stores/nats-store';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 
 import { ConsumerTable, StatusCell } from './ConsumerTable';
@@ -23,13 +24,26 @@ describe('consumer status', () => {
 });
 
 describe('consumer actions', () => {
+  const consumer = {
+    ...base, name: 'billing', stream: 'ORDERS', subject: '', pending: 0, delivered: 0, redelivered: 0,
+    lastActivity: new Date(0),
+  } as Consumer;
+
+  afterEach(() => useNatsStore.setState({ role: null }));
+
+  it('keeps details but hides the edit and delete menu from viewers', () => {
+    useNatsStore.setState({ role: 'viewer' });
+    render(
+      <ConsumerTable consumers={[consumer]} loading={false} onSelect={vi.fn()} onDelete={vi.fn()} onEdit={vi.fn()}
+        getActivityStatus={() => ({ status: 'idle', color: 'bg-state-ok' })} />,
+    );
+    expect(screen.getByRole('button', { name: 'Details of billing' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'More actions for billing' })).toBeNull();
+  });
+
   it('offers to edit a consumer from its actions menu', async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    const consumer = {
-      ...base, name: 'billing', stream: 'ORDERS', subject: '', pending: 0, delivered: 0, redelivered: 0,
-      lastActivity: new Date(0),
-    } as Consumer;
     render(
       <ConsumerTable consumers={[consumer]} loading={false} onSelect={vi.fn()} onDelete={vi.fn()} onEdit={onEdit}
         getActivityStatus={() => ({ status: 'idle', color: 'bg-state-ok' })} />,

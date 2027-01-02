@@ -14,6 +14,7 @@ import { StreamDialog, type CreateStreamFormData } from '../components/streams/S
 import { buildStreamPayload } from '../components/streams/stream-form';
 import { buildStreamUpdate } from '../components/streams/stream-edit';
 import { updateStream } from '../services/api-edit';
+import { WriteOnly } from '../components/page/WriteOnly';
 
 export function Streams() {
   const { connection, isConnected } = useNats();
@@ -190,12 +191,16 @@ export function Streams() {
         description={loading ? 'JetStream streams and their configuration' : `${streams.length} ${streams.length === 1 ? 'stream' : 'streams'}`}
         actions={
           <>
-            <Button variant="outline" onClick={handleImportStream}>
-              <Upload className="mr-1.5 h-4 w-4" /> Import
-            </Button>
-            <Button onClick={() => setIsCreateOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" /> Create stream
-            </Button>
+            <WriteOnly>
+              <Button variant="outline" onClick={handleImportStream}>
+                <Upload className="mr-1.5 h-4 w-4" /> Import
+              </Button>
+            </WriteOnly>
+            <WriteOnly>
+              <Button onClick={() => setIsCreateOpen(true)}>
+                <Plus className="mr-1.5 h-4 w-4" /> Create stream
+              </Button>
+            </WriteOnly>
           </>
         }
       />

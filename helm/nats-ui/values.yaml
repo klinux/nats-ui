@@ -64,6 +64,9 @@ oauth2:
   # Comma-separated emails and @domain entries, e.g. "alice@example.com,@corp.io".
   # "*" allows every account of the provider and is refused while one is enabled.
   allowedUsers: "*"
+  # Same syntax; these people sign in read-only. allowedUsers wins for anyone
+  # in both, so a domain can be read-only while a few of its people administer.
+  viewerUsers: ""
 
 # Use an existing secret instead of creating one
 # The secret must contain all sensitive keys (see secret.yaml for the full list)

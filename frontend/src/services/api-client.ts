@@ -69,7 +69,7 @@ export async function login(username: string, password: string): Promise<{ token
   return res;
 }
 
-export async function getMe(): Promise<{ username: string }> {
+export async function getMe(): Promise<{ username: string; role?: string }> {
   return request('/auth/me');
 }
 

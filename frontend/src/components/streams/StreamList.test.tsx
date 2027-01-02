@@ -1,4 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { useNatsStore } from '@/stores/nats-store';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -12,6 +13,21 @@ const ORDERS: StreamInfo = {
 };
 
 describe('StreamList', () => {
+  afterEach(() => useNatsStore.setState({ role: null }));
+
+  it('keeps export available but hides stream edits from viewers', async () => {
+    useNatsStore.setState({ role: 'viewer' });
+    const noop = vi.fn();
+    render(
+      <StreamList streams={[ORDERS]} loading={false} onCreateOpen={noop} onSelectStream={noop}
+        onViewMessages={noop} onPurgeStream={noop} onDeleteStream={noop} onExportStream={noop}
+        onEditStream={noop} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for ORDERS' }));
+    expect(await screen.findByRole('menuitem', { name: /Export config/ })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Edit|Purge|Delete/ })).toBeNull();
+  });
+
   it('offers to edit a stream from its actions menu', async () => {
     const user = userEvent.setup();
     const onEditStream = vi.fn();

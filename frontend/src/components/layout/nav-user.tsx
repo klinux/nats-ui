@@ -7,6 +7,7 @@ import {
   Github,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useCanWrite } from '@/hooks/useCanWrite';
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -40,6 +41,7 @@ export function NavUser({ username }: { username: string }) {
     navigate('/login');
   }, [disconnect, navigate]);
 
+  const canWrite = useCanWrite();
   const initials = username
     .split(/[.\-_@]/)
     .filter(Boolean)
@@ -64,7 +66,7 @@ export function NavUser({ username }: { username: string }) {
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{username}</span>
                 <span className="truncate text-xs text-muted-foreground">
-                  v{__APP_VERSION__}
+                  {canWrite ? `v${__APP_VERSION__}` : 'Read-only'}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4" />
