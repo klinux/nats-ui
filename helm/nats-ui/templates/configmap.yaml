@@ -38,6 +38,9 @@ data:
   {{- with .Values.config.corsOrigins }}
   CORS_ORIGINS: {{ . | quote }}
   {{- end }}
+  {{- with .Values.config.auditSubject }}
+  AUDIT_SUBJECT: {{ . | quote }}
+  {{- end }}
   ALLOWED_OAUTH2_USERS: {{ .Values.oauth2.allowedUsers | quote }}
   {{- if .Values.oauth2.keycloak.url }}
   KEYCLOAK_URL: {{ .Values.oauth2.keycloak.url | quote }}

@@ -227,6 +227,7 @@ expiry never interferes with reconnects.
 | `RATE_LIMIT_RPS` | `20` | Per-IP request rate (burst is 2×). |
 | `CORS_ORIGINS` | `*` | Comma-separated allowed origins. Credentials are only allowed when this is not `*`. |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | Permit the default `JWT_SECRET`/`ADMIN_PASS`, and `ALLOWED_OAUTH2_USERS=*` with an OAuth2 provider, in production. Development only. |
+| `AUDIT_SUBJECT` | _(empty)_ | NATS subject every audit entry is also published to. Must be a literal subject. |
 
 ### Trusted proxies
 
@@ -280,6 +281,46 @@ hosts.
 
 `Strict-Transport-Security` is sent only when `BASE_URL` starts with
 `https://`, so set `BASE_URL` to the public HTTPS address behind your ingress.
+
+### Audit log
+
+Every request that changes something writes one JSON line to stdout, next to
+the access log: creating, editing, deleting, purging or sealing a stream;
+creating, pausing, resuming, deleting or fetching from a consumer; KV and
+object store writes; publish and request-reply; benchmark runs. Refused
+requests are recorded too (no session, a read-only account, a bad name), and
+so is every login attempt: password logins, failed or not, lockouts, and OAuth2
+callbacks. Reads are not recorded, nor is the ticket a live view asks for.
+
+```json
+{"log":"audit","time":"2027-01-01T12:00:00Z","user":"alice@example.com","role":"admin","ip":"203.0.113.7","method":"DELETE","route":"/api/streams/:name","resource":{"stream":"ORDERS"},"status":204}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `log` | Always `audit`; filter on it to separate these lines from the access log |
+| `time` | When the request finished, UTC |
+| `user` | The session's user; for a login, the username or email that was tried. Absent when unknown |
+| `role` | `admin` or `viewer`, when the request had a session |
+| `ip` | Client address, as resolved through `TRUSTED_PROXIES` |
+| `method`, `route` | HTTP method and route template (`:name`, not the value) |
+| `resource` | What was touched: `stream`, `consumer`, `bucket`, `key`, `object` or `subject`. For a create it is the name from the request |
+| `status` | HTTP status returned |
+
+Request bodies, message payloads, values and headers (tokens included) are
+never recorded.
+
+Set `AUDIT_SUBJECT` to also publish each entry to NATS, and capture that
+subject in a stream to keep the trail inside NATS:
+
+```bash
+AUDIT_SUBJECT=audit.nats-ui
+nats stream add AUDIT --subjects audit.nats-ui --max-age 90d --defaults
+```
+
+Publishing is fire-and-forget: if NATS is unreachable the entry is still
+written to stdout and the failure is logged. A subject with wildcards or
+spaces stops the server at startup.
 
 ### Insecure defaults
 
@@ -659,6 +700,7 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | `RATE_LIMIT_RPS` | `20` | No | Per-IP request rate |
 | `CORS_ORIGINS` | `*` | No | Allowed CORS origins |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | No | Allow default secrets in production |
+| `AUDIT_SUBJECT` | _(empty)_ | No | Also publish audit entries to this NATS subject |
 | `ALLOWED_OAUTH2_USERS` | `*` | With OAuth2 | Allowed emails and `@domain` entries; `*` is refused in production while a provider is enabled |
 | `GOOGLE_CLIENT_ID` | _(empty)_ | No | Google OAuth2 |
 | `GOOGLE_CLIENT_SECRET` | _(empty)_ | No | Google OAuth2 |
