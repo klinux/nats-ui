@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NATS UI</title>
+  <meta name="description" content="A self-hosted web console for NATS JetStream: streams, consumers, KV and object stores, messages and server health in one place. Open source, BSD-3-Clause.">
+  <meta property="og:title" content="NATS UI, a web console for NATS JetStream">
+  <meta property="og:description" content="Browse and manage streams, consumers, KV and object stores, publish and subscribe, and watch server health from one self-hosted app.">
+  <meta property="og:image" content="img/dashboard-light.png">
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="nav band">
+    <a class="brand" href="#top" aria-label="NATS UI home">
+      <img src="img/logo.svg" alt="" width="28" height="28">
+      <span>NATS UI</span>
+    </a>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#security">Security</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/klinux/nats-ui/blob/main/docs/configuration.md">Docs</a>
+    </nav>
+    <a class="btn ghost" href="https://github.com/klinux/nats-ui">GitHub</a>
+  </header>
+
+  <main id="top">
+    <section class="hero band">
+      <div class="hero-copy">
+        <h1>A web console for NATS JetStream</h1>
+        <p class="lead">Browse and manage streams, consumers, KV and object stores, publish and subscribe, and see at a glance whether your server is healthy. One self-hosted app, one container.</p>
+        <div class="cta">
+          <a class="btn primary" href="#install">Get started</a>
+          <a class="btn ghost" href="https://github.com/klinux/nats-ui">View on GitHub</a>
+        </div>
+        <p class="fine">Open source under BSD-3-Clause · Go backend, React frontend · Docker and Helm</p>
+      </div>
+      <figure class="shot hero-shot">
+        <picture>
+          <source srcset="img/dashboard-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="img/dashboard-light.png" width="1440" height="900" alt="NATS UI dashboard: throughput with a sparkline, a strip of connection, subscription, uptime and data figures, server health and JetStream usage meters">
+        </picture>
+      </figure>
+    </section>
+
+    <section id="features" class="band">
+      <h2>Everything JetStream, without the CLI</h2>
+      <p class="section-lead">What you would otherwise piece together from <code>nats</code> commands and monitoring endpoints, on one screen.</p>
+      <div class="features">
+        <article>
+          <h3>Streams</h3>
+          <p>Create streams from subjects, as mirrors or from sources. Purge by subject, browse messages, export and import configurations.</p>
+        </article>
+        <article>
+          <h3>Consumers</h3>
+          <p>Every consumer across every stream, sorted by lag and coloured by how far behind it is. Pause, resume and fetch the next message.</p>
+        </article>
+        <article>
+          <h3>KV and object stores</h3>
+          <p>Create buckets, browse and edit keys, watch changes live. Upload, download and inspect objects.</p>
+        </article>
+        <article>
+          <h3>Messages</h3>
+          <p>Publish with headers, subscribe to wildcard subjects in real time, and send request-reply calls with a timeout.</p>
+        </article>
+        <article>
+          <h3>Health and usage</h3>
+          <p>Server health with the reason when it is not healthy, JetStream memory and storage against their limits, connections and throughput.</p>
+        </article>
+        <article>
+          <h3>Cluster and events</h3>
+          <p>Routes, gateways, leaf nodes and accounts, a live feed of <code>$SYS</code> system events, and a built-in publish and subscribe benchmark.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="band split">
+      <div>
+        <h2>Lag you can see, not compute</h2>
+        <p>The consumer view puts the consumers that are falling behind at the top, with a bar that turns amber past 1,000 pending messages and red past 10,000. Each stream keeps the same identity colour on every page.</p>
+      </div>
+      <figure class="shot">
+        <picture>
+          <source srcset="img/consumers-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="img/consumers-light.png" width="1440" height="900" loading="lazy" alt="Consumers table sorted by lag: three consumers in red past 10,000 pending, one in amber at 1,800, one healthy at 40, each stream with its own colour">
+        </picture>
+      </figure>
+    </section>
+
+    <section id="security" class="band tint">
+      <h2>Secure by default</h2>
+      <p class="section-lead">It holds the keys to your messaging, so it refuses to start with unsafe settings in production.</p>
+      <ul class="facts">
+        <li><strong>Single sign-on.</strong> Google, GitHub, Keycloak or any OIDC provider, with an allowlist of emails and domains. Emails the provider has not verified are refused.</li>
+        <li><strong>Password login that resists guessing.</strong> Failed attempts lock out an address after 10 tries and a username after 50, for 15 minutes.</li>
+        <li><strong>Safe defaults.</strong> The server will not start with the default secret, the default password or an open allowlist in production.</li>
+        <li><strong>Hardened responses.</strong> A strict Content-Security-Policy and security headers on every response, rate limiting, and capped request sizes and live streams.</li>
+        <li><strong>Small, rootless image.</strong> A distroless container running as a non-root user, and a Helm chart with a read-only, locked-down pod.</li>
+        <li><strong>No tokens in URLs.</strong> Live views authenticate with short-lived, single-purpose tickets, so session tokens never reach proxy logs.</li>
+      </ul>
+    </section>
+
+    <section id="install" class="band">
+      <h2>Running in a minute</h2>
+      <p class="section-lead">Point it at your NATS server. Set your own password and secret before anyone else can reach it.</p>
+      <div class="tabs" role="tablist" aria-label="Install method">
+        <button role="tab" id="tab-docker" aria-controls="panel-docker" aria-selected="true">Docker</button>
+        <button role="tab" id="tab-compose" aria-controls="panel-compose" aria-selected="false" tabindex="-1">Docker Compose</button>
+        <button role="tab" id="tab-helm" aria-controls="panel-helm" aria-selected="false" tabindex="-1">Helm</button>
+      </div>
+      <div class="code" role="tabpanel" id="panel-docker" aria-labelledby="tab-docker">
+        <button class="copy" type="button">Copy</button>
+<pre><code>docker run -p 8080:8080 \
+  -e NATS_URL=nats://your-nats-server:4222 \
+  -e ADMIN_PASS=a-strong-password \
+  -e JWT_SECRET=$(openssl rand -hex 32) \
+  klinux/nats-ui</code></pre>
+      </div>
+      <div class="code" role="tabpanel" id="panel-compose" aria-labelledby="tab-compose" hidden>
+        <button class="copy" type="button">Copy</button>
+<pre><code>git clone https://github.com/klinux/nats-ui.git
+cd nats-ui
+cp .env.example .env   # set your own values
+docker compose up -d   # NATS with JetStream included</code></pre>
+      </div>
+      <div class="code" role="tabpanel" id="panel-helm" aria-labelledby="tab-helm" hidden>
+        <button class="copy" type="button">Copy</button>
+<pre><code>git clone https://github.com/klinux/nats-ui.git
+helm install nats-ui ./nats-ui/helm/nats-ui \
+  --set config.natsURL=nats://nats.default:4222</code></pre>
+        <p class="note">Left empty, the chart generates a strong admin password and JWT secret on first install and keeps them across upgrades.</p>
+      </div>
+      <p class="after">Then open <code>http://localhost:8080</code>. Every setting is described in the <a href="https://github.com/klinux/nats-ui/blob/main/docs/configuration.md">configuration guide</a>.</p>
+    </section>
+  </main>
+
+  <footer class="band foot">
+    <div class="brand">
+      <img src="img/logo.svg" alt="" width="22" height="22">
+      <span>NATS UI</span>
+    </div>
+    <p>Open source under the BSD-3-Clause license. An independent project, not affiliated with the NATS project or Synadia. NATS is a trademark of the Linux Foundation.</p>
+    <nav aria-label="Project links">
+      <a href="https://github.com/klinux/nats-ui">Source</a>
+      <a href="https://github.com/klinux/nats-ui/issues">Issues</a>
+      <a href="https://github.com/klinux/nats-ui/blob/main/docs/configuration.md">Docs</a>
+    </nav>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
