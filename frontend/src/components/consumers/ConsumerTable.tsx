@@ -27,12 +27,16 @@ interface ConsumerTableProps {
   onDelete: (name: string, stream: string) => void;
 }
 
-function StatusCell({ consumer, activityColor }: { consumer: Consumer; activityColor: string }) {
+/**
+ * A pull consumer with no outstanding pull requests is idle, which is normal;
+ * the lag column is what says whether it is falling behind.
+ */
+export function StatusCell({ consumer, activityColor }: { consumer: Consumer; activityColor: string }) {
   const [dot, label] = consumer.paused
     ? ['bg-state-warn', 'Paused']
     : consumer.isActive
       ? [activityColor, 'Active']
-      : ['bg-state-crit', 'Stopped'];
+      : ['bg-muted-foreground/50', 'Idle'];
   return (
     <span className="flex items-center gap-2">
       <span className={`size-2 shrink-0 rounded-full ${dot}`} aria-hidden />
