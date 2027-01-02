@@ -18,6 +18,7 @@ import (
 	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/handler"
+	"nats-ui-backend/internal/metrics"
 	"nats-ui-backend/internal/middleware"
 	natsclient "nats-ui-backend/internal/nats"
 	"nats-ui-backend/internal/testutil"
@@ -58,9 +59,11 @@ func testServerAudited(t *testing.T, tune func(*config.Config), auditLog *audit.
 	}
 	tune(cfg)
 	auth := middleware.NewAuthMiddleware(cfg.JWTSecret)
+	app := metrics.New()
+	app.WatchNATS(nc.IsConnected)
 
-	r := newRouter(cfg, nc, auth,
-		handler.NewAuthHandler(cfg, auth),
+	r := newRouter(cfg, nc, app, auth,
+		handler.NewAuthHandler(cfg, auth).WithLoginObserver(app),
 		handler.NewOAuth2Handler(cfg, auth),
 		handler.NewServerHandler(nc),
 		handler.NewStreamsHandler(nc),

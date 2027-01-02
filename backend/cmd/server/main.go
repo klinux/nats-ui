@@ -16,6 +16,7 @@ import (
 
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/handler"
+	"nats-ui-backend/internal/metrics"
 	"nats-ui-backend/internal/middleware"
 	natsclient "nats-ui-backend/internal/nats"
 )
@@ -50,11 +51,16 @@ func main() {
 	defer nc.Close()
 	log.Printf("connected to NATS at %s", cfg.NatsURL)
 
+	// Instruments are always collected; config decides where, if anywhere,
+	// they are exposed.
+	m := metrics.New()
+	m.WatchNATS(nc.IsConnected)
+
 	// Auth
 	auth := middleware.NewAuthMiddleware(cfg.JWTSecret)
 
 	// Handlers
-	authH := handler.NewAuthHandler(cfg, auth)
+	authH := handler.NewAuthHandler(cfg, auth).WithLoginObserver(m)
 	oauth2H := handler.NewOAuth2Handler(cfg, auth)
 	serverH := handler.NewServerHandler(nc)
 	streamsH := handler.NewStreamsHandler(nc)
@@ -69,7 +75,7 @@ func main() {
 		log.Fatalf("invalid configuration: %v", err)
 	}
 
-	r := newRouter(cfg, nc, auth, authH, oauth2H, serverH, streamsH, consumersH, kvH, objH, messagesH, benchH, auditLog)
+	r := newRouter(cfg, nc, m, auth, authH, oauth2H, serverH, streamsH, consumersH, kvH, objH, messagesH, benchH, auditLog)
 
 	srv := &http.Server{
 		Addr:    ":" + cfg.Port,
@@ -81,7 +87,14 @@ func main() {
 		IdleTimeout:       idleTimeout,
 	}
 
-	go awaitShutdown(srv, nc)
+	servers := []*http.Server{srv}
+	if cfg.MetricsOnOwnListener() {
+		msrv := newMetricsServer(cfg, m)
+		servers = append(servers, msrv)
+		go serveMetrics(msrv)
+	}
+
+	go awaitShutdown(nc, servers...)
 
 	log.Printf("nats-ui backend listening on :%s", cfg.Port)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -91,7 +104,7 @@ func main() {
 
 // awaitShutdown drains in-flight requests before closing NATS, so a rolling
 // restart does not cut active responses mid-write.
-func awaitShutdown(srv *http.Server, nc *natsclient.Client) {
+func awaitShutdown(nc *natsclient.Client, servers ...*http.Server) {
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, syscall.SIGINT, syscall.SIGTERM)
 	<-sig
@@ -100,8 +113,10 @@ func awaitShutdown(srv *http.Server, nc *natsclient.Client) {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	if err := srv.Shutdown(ctx); err != nil {
-		log.Printf("graceful shutdown failed: %v", err)
+	for _, srv := range servers {
+		if err := srv.Shutdown(ctx); err != nil {
+			log.Printf("graceful shutdown of %s failed: %v", srv.Addr, err)
+		}
 	}
 	nc.Close()
 }

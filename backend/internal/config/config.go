@@ -49,6 +49,8 @@ type Config struct {
 	MaxUploadSize         string // max object-store upload size in bytes
 	SSEMaxStreams         string // max concurrent SSE streams, all users
 	SSEMaxStreamsPerUser  string // max concurrent SSE streams per user
+	MetricsAddr           string // listen address for /metrics on its own port, e.g. ":9090"
+	MetricsToken          string // bearer token required to read /metrics
 	AllowInsecureDefaults bool   // permit default secrets in production
 
 	// Keycloak
@@ -87,6 +89,8 @@ func Load() *Config {
 		MaxUploadSize:        os.Getenv("MAX_UPLOAD_SIZE"),
 		SSEMaxStreams:        os.Getenv("SSE_MAX_STREAMS"),
 		SSEMaxStreamsPerUser: os.Getenv("SSE_MAX_STREAMS_PER_USER"),
+		MetricsAddr:          os.Getenv("METRICS_ADDR"),
+		MetricsToken:         os.Getenv("METRICS_TOKEN"),
 
 		AllowInsecureDefaults: os.Getenv("ALLOW_INSECURE_DEFAULTS") == "true",
 		GoogleClientID:        os.Getenv("GOOGLE_CLIENT_ID"),
@@ -154,6 +158,9 @@ func (c *Config) Validate(production bool) error {
 	// cannot hash more than 72 bytes, and no login would ever succeed.
 	if len(c.AdminPass) > maxBcryptPasswordLen {
 		return fmt.Errorf("ADMIN_PASS is %d bytes; bcrypt accepts at most %d", len(c.AdminPass), maxBcryptPasswordLen)
+	}
+	if err := c.validateMetrics(); err != nil {
+		return err
 	}
 	if !production || c.AllowInsecureDefaults {
 		return nil

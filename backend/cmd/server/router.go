@@ -12,6 +12,7 @@ import (
 	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/handler"
+	"nats-ui-backend/internal/metrics"
 	"nats-ui-backend/internal/middleware"
 	natsclient "nats-ui-backend/internal/nats"
 )
@@ -24,6 +25,7 @@ const defaultRateLimitRPS = 20
 func newRouter(
 	cfg *config.Config,
 	nc *natsclient.Client,
+	m *metrics.App,
 	auth *middleware.AuthMiddleware,
 	authH *handler.AuthHandler,
 	oauth2H *handler.OAuth2Handler,
@@ -41,6 +43,9 @@ func newRouter(
 		gin.SetMode(gin.ReleaseMode)
 	}
 	r := gin.Default()
+
+	// First, so every answer is counted, rate-limited and refused ones included.
+	r.Use(middleware.RecordRequests(m))
 
 	// Trust no proxy by default: gin otherwise honours X-Forwarded-For from
 	// anyone, letting a client fake its IP and bypass the rate limiter.
@@ -170,11 +175,17 @@ func newRouter(
 	// middleware.RequireStreamAuth) instead of the session token.
 	total, perUser := cfg.StreamLimits()
 	stream := api.Group("", auth.RequireStreamAuth(),
-		middleware.LimitStreams(middleware.StreamLimits{Total: total, PerUser: perUser}))
+		middleware.LimitStreams(middleware.StreamLimits{Total: total, PerUser: perUser, Observer: m}))
 	{
 		stream.GET("/server/events", serverH.SystemEvents)
 		stream.GET("/messages/subscribe", messagesH.Subscribe)
 		stream.GET("/kv/:bucket/watch", validateBucket, kvH.WatchKeys)
+	}
+
+	// The API port is public: it serves metrics only behind METRICS_TOKEN.
+	// With METRICS_ADDR set they live on their own listener instead.
+	if cfg.MetricsOnAPI() {
+		r.GET("/metrics", gin.WrapH(metrics.Handler(m.Registry(), cfg.MetricsToken)))
 	}
 
 	// SPA fallback for client-side routing
