@@ -441,6 +441,30 @@ the world. In production the backend therefore **refuses to start** with `*`
 while an OAuth2 provider is enabled (and the Helm chart refuses to render).
 `ALLOW_INSECURE_DEFAULTS=true` overrides this for development.
 
+### Read-only users
+
+`VIEWER_OAUTH2_USERS` takes the same entries and lets those people sign in
+with a **read-only** session: they see every page, but every change (create,
+edit, delete, purge, publish, request-reply, fetching from a consumer, running
+a benchmark) is refused with `403`, and the UI hides those actions. Live views
+still work.
+
+`ALLOWED_OAUTH2_USERS` grants admin and wins when someone is in both lists, so
+a whole domain can be read-only while a few of its people administer:
+
+```bash
+ALLOWED_OAUTH2_USERS=alice@corp.example.com,bob@corp.example.com
+VIEWER_OAUTH2_USERS=@corp.example.com
+```
+
+Leave `ALLOWED_OAUTH2_USERS` at `*` and everyone is an admin, so set it when
+you use viewers. `VIEWER_OAUTH2_USERS=*` is refused in production with a
+provider enabled, like `ALLOWED_OAUTH2_USERS=*`. The password login
+(`ADMIN_USER`) is always an admin.
+
+The role travels in the session token; `GET /api/auth/me` returns it. Sessions
+issued before roles existed count as admin until they expire.
+
 ---
 
 ## Deployment
@@ -573,7 +597,7 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | POST | `/api/auth/login` | No | Login with username/password, returns JWT |
-| GET | `/api/auth/me` | Yes | Get current user info |
+| GET | `/api/auth/me` | Yes | Current user: `{username, role}`, role `admin` or `viewer` |
 | POST | `/api/auth/stream-ticket` | Yes | Mint a short-lived SSE ticket (see [Server-Sent Events](#server-sent-events)) |
 | GET | `/api/auth/oauth2/providers` | No | List enabled OAuth2 providers |
 | GET | `/api/auth/oauth2/:provider/authorize` | No | Redirect to OAuth2 provider |
@@ -659,7 +683,8 @@ All endpoints are under `/api`. Protected routes require `Authorization: Bearer 
 | `RATE_LIMIT_RPS` | `20` | No | Per-IP request rate |
 | `CORS_ORIGINS` | `*` | No | Allowed CORS origins |
 | `ALLOW_INSECURE_DEFAULTS` | `false` | No | Allow default secrets in production |
-| `ALLOWED_OAUTH2_USERS` | `*` | With OAuth2 | Allowed emails and `@domain` entries; `*` is refused in production while a provider is enabled |
+| `ALLOWED_OAUTH2_USERS` | `*` | With OAuth2 | Emails and `@domain` entries allowed to log in as admin; `*` is refused in production while a provider is enabled |
+| `VIEWER_OAUTH2_USERS` | _(empty)_ | No | Emails and `@domain` entries allowed to log in read-only |
 | `GOOGLE_CLIENT_ID` | _(empty)_ | No | Google OAuth2 |
 | `GOOGLE_CLIENT_SECRET` | _(empty)_ | No | Google OAuth2 |
 | `GITHUB_CLIENT_ID` | _(empty)_ | No | GitHub OAuth2 |
