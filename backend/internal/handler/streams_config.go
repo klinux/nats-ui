@@ -25,8 +25,8 @@ type streamSourceRequest struct {
 	Name string `json:"name"`
 }
 
-type createStreamRequest struct {
-	Name        string                `json:"name" binding:"required"`
+// streamSettings are the fields the create and edit forms share.
+type streamSettings struct {
 	Subjects    []string              `json:"subjects"`
 	Description string                `json:"description"`
 	Retention   string                `json:"retention"`
@@ -37,6 +37,11 @@ type createStreamRequest struct {
 	Replicas    int                   `json:"replicas"`
 	Mirror      *streamSourceRequest  `json:"mirror"`
 	Sources     []streamSourceRequest `json:"sources"`
+}
+
+type createStreamRequest struct {
+	Name string `json:"name" binding:"required"`
+	streamSettings
 }
 
 // validate normalises the request and rejects shapes JetStream would refuse,
