@@ -85,3 +85,29 @@ jobs:
       - name: Build
         working-directory: frontend
         run: pnpm build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t nats-ui:ci .
+
+      # Started the way the README shows: no PORT, publish 8080.
+      - name: Image serves on its exposed port
+        run: |
+          docker network create smoke
+          docker run -d --name nats --network smoke nats:2.15-alpine -js
+          docker run -d --name nats-ui --network smoke -p 8080:8080 \
+            -e NATS_URL=nats://nats:4222 \
+            -e JWT_SECRET=ci-secret-0123456789abcdef \
+            -e ALLOW_INSECURE_DEFAULTS=true \
+            nats-ui:ci
+          for i in $(seq 1 20); do
+            if curl -fsS http://localhost:8080/api/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs nats-ui
+          echo "::error::the image did not answer on port 8080"
+          exit 1

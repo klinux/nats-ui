@@ -50,13 +50,12 @@ Open http://localhost:8080. NATS is included and pre-configured with JetStream.
 ### Docker (standalone)
 
 ```bash
-docker build -t nats-ui .
 docker run -p 8080:8080 \
   -e NATS_URL=nats://your-nats-server:4222 \
   -e ADMIN_USER=admin \
   -e ADMIN_PASS=changeme \
   -e JWT_SECRET=your-secret \
-  nats-ui
+  klinux/nats-ui
 ```
 
 ### Helm (Kubernetes)

@@ -31,5 +31,7 @@ COPY --from=backend-builder /nats-ui-server .
 COPY --from=frontend-builder /app/frontend/dist ./static
 # nonroot is uid/gid 65532; the Helm chart's securityContext matches it.
 USER 65532:65532
+# The port the backend listens on; EXPOSE below must match it.
+ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["./nats-ui-server"]
