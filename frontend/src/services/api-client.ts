@@ -1,4 +1,5 @@
 import { openEventStream } from './event-stream';
+import { ApiError } from './api-error';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -26,7 +27,7 @@ export class UnauthorizedError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -51,7 +52,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(body.error || `HTTP ${response.status}`);
+    const field = typeof body.field === 'string' ? body.field : undefined;
+    throw new ApiError(body.error || `HTTP ${response.status}`, response.status, field);
   }
 
   return response.json();
@@ -130,19 +132,6 @@ export interface CreateStreamPayload {
 
 export async function createStream(config: CreateStreamPayload): Promise<StreamInfo> {
   return request('/streams', { method: 'POST', body: JSON.stringify(config) });
-}
-
-export async function updateStream(name: string, config: {
-  subjects: string[];
-  description?: string;
-  retention: string;
-  storage: string;
-  maxMsgs: number;
-  maxBytes: number;
-  maxAge: number;
-  replicas: number;
-}): Promise<StreamInfo> {
-  return request(`/streams/${name}`, { method: 'PUT', body: JSON.stringify(config) });
 }
 
 export async function deleteStream(name: string): Promise<void> {
