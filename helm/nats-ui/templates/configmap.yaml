@@ -41,6 +41,9 @@ data:
   {{- with .Values.config.corsOrigins }}
   CORS_ORIGINS: {{ . | quote }}
   {{- end }}
+  {{- with .Values.config.auditSubject }}
+  AUDIT_SUBJECT: {{ . | quote }}
+  {{- end }}
   ALLOWED_OAUTH2_USERS: {{ .Values.oauth2.allowedUsers | quote }}
   {{- with .Values.oauth2.viewerUsers }}
   VIEWER_OAUTH2_USERS: {{ . | quote }}

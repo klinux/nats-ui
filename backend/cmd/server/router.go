@@ -9,6 +9,7 @@ import (
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 
+	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/handler"
 	"nats-ui-backend/internal/middleware"
@@ -33,6 +34,7 @@ func newRouter(
 	objH *handler.ObjectStoreHandler,
 	messagesH *handler.MessagesHandler,
 	benchH *handler.BenchHandler,
+	auditLog *audit.Logger,
 ) *gin.Engine {
 	// Router
 	if os.Getenv("GIN_MODE") == "" {
@@ -76,8 +78,13 @@ func newRouter(
 	validateBucket := middleware.ValidatePathParam("bucket")
 	validateAccount := middleware.ValidatePathParam("account")
 
+	// Every change, refused ones and logins included, gets one audit entry.
+	// It sits ahead of auth so it also records requests auth turns away. The
+	// stream ticket is skipped: each live view asks for one and it changes
+	// nothing.
+	api := r.Group("/api", audit.Middleware(auditLog, "/api/auth/stream-ticket"))
+
 	// Public routes
-	api := r.Group("/api")
 	{
 		api.GET("/health", serverH.Health)
 		api.POST("/auth/login", authH.Login)

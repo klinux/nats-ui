@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 
+	"nats-ui-backend/internal/audit"
 	"nats-ui-backend/internal/config"
 	"nats-ui-backend/internal/middleware"
 )
@@ -49,6 +50,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "username and password required"})
 		return
 	}
+	audit.SetUser(c, req.Username)
 
 	ip := c.ClientIP()
 	if retry, blocked := h.guard.Blocked(ip, req.Username); blocked {
